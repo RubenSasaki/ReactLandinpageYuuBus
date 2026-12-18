@@ -20,3 +20,11 @@ function updateRoutes() {
 }
 
 input?.addEventListener('input', updateRoutes)
+
+// Oculta los encabezados de sistema que se quedan sin rutas visibles.
+function updateGroups() {
+  for (const group of document.querySelectorAll('.routes-system')) {
+    group.hidden = ![...group.querySelectorAll('[data-route-card]')].some((card) => !card.hidden)
+  }
+}
+input?.addEventListener('input', updateGroups)

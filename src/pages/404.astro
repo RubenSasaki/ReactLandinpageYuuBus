@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro'
+---
+<Base title="Página no encontrada | YuuBus" description="Esta página no existe en YuuBus." path="/404/" robots="noindex, follow" pageKind="not-found">
+  <main id="contenido" class="legal-page not-found-page">
+    <p class="section-tag">ERROR 404</p>
+    <h1>No encontramos esta página.</h1>
+    <p>Puede que el enlace haya cambiado o que la ruta ya no esté publicada.</p>
+    <p><a href="/rutas/">Ver todas las rutas</a> · <a href="/eventos/">Ver la agenda de eventos</a> · <a href="/">Ir al inicio</a></p>
+  </main>
+</Base>
+
+<style is:global>
+  .not-found-page { max-width: 760px; margin: 0 auto; padding: 72px 20px 96px; line-height: 1.65; }
+  .not-found-page h1 { color: #2D1B69; font: 800 clamp(30px, 5vw, 44px)/1.1 Inter, sans-serif; }
+  .not-found-page a { color: #2D1B69; font-weight: 700; }
+</style>

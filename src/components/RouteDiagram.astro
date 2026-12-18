@@ -1,0 +1,39 @@
+---
+// Vista previa instantánea del recorrido: SVG generado en el build, sin red ni JS.
+interface Props { route: { id: string; code: string; outboundPath: number[][]; returnPath: number[][] } }
+const { route } = Astro.props
+
+const paths = [route.outboundPath, route.returnPath].filter((points) => points.length > 1)
+const all = paths.flat()
+const lats = all.map(([lat]) => lat)
+const lngs = all.map(([, lng]) => lng)
+const minLat = Math.min(...lats), maxLat = Math.max(...lats)
+const minLng = Math.min(...lngs), maxLng = Math.max(...lngs)
+const latRange = Math.max(maxLat - minLat, 0.0001)
+// Un grado de longitud mide menos que uno de latitud a 17° N: se corrige para no deformar.
+const lngFactor = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180)
+const lngRange = Math.max(maxLng - minLng, 0.0001) * lngFactor
+// El lienzo toma la proporción del recorrido: rutas altas no quedan diminutas en el teléfono.
+const width = 820, padding = 28
+const height = Math.round(Math.min(720, Math.max(280, (width - padding * 2) * (latRange / lngRange) + padding * 2)))
+const scale = Math.min((width - padding * 2) / lngRange, (height - padding * 2) / latRange)
+const offsetX = (width - lngRange * scale) / 2
+const offsetY = (height - latRange * scale) / 2
+const xy = ([lat, lng]: number[]) => [offsetX + (lng - minLng) * lngFactor * scale, offsetY + (maxLat - lat) * scale]
+const fmt = ([x, y]: number[]) => `${x.toFixed(1)},${y.toFixed(1)}`
+const lines = paths.map((points, index) => {
+  const step = Math.max(1, Math.ceil(points.length / 320))
+  const sampled = points.filter((_, i) => i % step === 0 || i === points.length - 1)
+  return { kind: index === 0 ? 'outbound' : 'return', points: sampled.map((p) => fmt(xy(p))).join(' ') }
+})
+const [sx, sy] = xy(paths[0][0])
+const lastPath = paths.at(-1)!
+const [ex, ey] = xy(lastPath[lastPath.length - 1])
+---
+<svg class="route-map-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Recorrido esquemático de la ruta ${route.code}`}>
+  <title>{`Recorrido de la ruta ${route.code}`}</title>
+  <rect width={width} height={height} rx="24"></rect>
+  {lines.map((line) => <polyline class={`route-map-line route-map-line--${line.kind}`} points={line.points}></polyline>)}
+  <circle class="route-map-node route-map-node--start" cx={sx.toFixed(1)} cy={sy.toFixed(1)} r="8"></circle>
+  <circle class="route-map-node route-map-node--end" cx={ex.toFixed(1)} cy={ey.toFixed(1)} r="8"></circle>
+</svg>

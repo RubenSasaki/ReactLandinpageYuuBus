@@ -1,0 +1,37 @@
+---
+// Texto vigente publicado (sep 2026) sin notas internas.
+// Se sustituye por Términos 1.1 cuando el propietario lo apruebe.
+import LegalPage from '../components/LegalPage.astro'
+import { SUPPORT_EMAIL } from '../lib/chrome.mjs'
+---
+<LegalPage
+  title="Términos y condiciones | YuuBus"
+  description="Condiciones de uso de YuuBus, aplicación comunitaria de rutas y movilidad en Oaxaca."
+  path="/terminos/"
+  heading="Términos y condiciones"
+>
+  <h2>1. Objeto del servicio</h2>
+  <p>YuuBus ofrece información de apoyo para consultar rutas, paradas, recorridos, opciones de viaje y contenido relacionado con la movilidad en Oaxaca. Es una aplicación comunitaria no oficial y no sustituye la información de las autoridades o de los operadores de transporte.</p>
+  <h2>2. Uso permitido</h2>
+  <p>El servicio debe utilizarse de forma lícita, personal y respetuosa. No está permitido interferir con su funcionamiento, intentar acceder sin autorización a sus sistemas ni utilizarlo para perjudicar a otras personas.</p>
+  <h2>3. Disponibilidad de la información</h2>
+  <p>Se procura mantener información útil y clara, pero no se garantiza que el servicio esté disponible sin interrupciones ni que todos los datos estén completos o actualizados en todo momento.</p>
+  <h2>4. Rutas, horarios y datos sujetos a cambios</h2>
+  <p>Las rutas, paradas, horarios, tarifas, tiempos y condiciones del transporte pueden cambiar sin aviso. Antes de viajar, cada persona debe considerar las condiciones actuales, indicaciones oficiales y su entorno.</p>
+  <h2>5. Contenido y servicios de terceros</h2>
+  <p>YuuBus puede mostrar mapas, enlaces, imágenes o información suministrada por terceros. Su disponibilidad y tratamiento se rigen también por las condiciones y políticas de esos proveedores.</p>
+  <h2>6. Cuentas, cuando corresponda</h2>
+  <p>Actualmente YuuBus no requiere una cuenta general para consultar rutas. Si en el futuro se habilitan cuentas, se informarán las condiciones aplicables antes de su uso.</p>
+  <h2>7. Contribuciones de usuarios</h2>
+  <p>Quien envíe reportes o datos debe procurar que sean veraces, pertinentes y que no vulneren derechos de terceros. YuuBus puede revisar, corregir o descartar contribuciones que no puedan verificarse.</p>
+  <h2>8. Propiedad intelectual</h2>
+  <p>La marca, identidad visual, software y materiales propios de YuuBus o MonteCode están protegidos por la normativa aplicable. Los contenidos de terceros conservan la titularidad y condiciones que correspondan.</p>
+  <h2>9. Limitación razonable de responsabilidad</h2>
+  <p>YuuBus es una herramienta informativa de apoyo. Dentro de los límites permitidos por la ley, YuuBus y sus colaboradores no son responsables por decisiones de viaje tomadas exclusivamente con base en la aplicación, interrupciones del servicio o cambios de transporte ajenos a su control.</p>
+  <h2>10. Privacidad</h2>
+  <p>El tratamiento de datos y el uso de cookies o tecnologías similares se explican en el <a href="/privacy/">Aviso de privacidad</a>.</p>
+  <h2>11. Modificaciones</h2>
+  <p>Estos términos pueden actualizarse cuando cambien el servicio o los requisitos aplicables.</p>
+  <h2>12. Contacto</h2>
+  <p>Para consultas sobre estos términos: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
+</LegalPage>

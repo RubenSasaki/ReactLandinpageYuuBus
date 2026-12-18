@@ -1,0 +1,61 @@
+---
+// Documento base de las páginas estáticas. Usa la hoja de estilos actual del
+// sitio hasta que se apruebe el diseño de +42.
+import { SITE_ORIGIN, staticHeader, staticFooter, jsonLd } from '../lib/chrome.mjs'
+
+interface Props {
+  title: string
+  description: string
+  path: string
+  robots?: string
+  structuredData?: object | object[]
+  pageKind: string
+  extraStyles?: string[]
+}
+
+const {
+  title,
+  description,
+  path,
+  robots = 'index, follow, max-image-preview:large',
+  structuredData,
+  pageKind,
+  extraStyles = [],
+} = Astro.props
+const canonical = new URL(path, SITE_ORIGIN).href
+const image = `${SITE_ORIGIN}/og-yuubus.png`
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="YuuBus" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="theme-color" content="#2D1B69" />
+    <link rel="icon" type="image/png" href="/yuubus-icon-192.png" />
+    <link rel="preload" href="/assets/production-202609/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/main-lCZxVQGV.css" />
+    {extraStyles.map((href) => <link rel="stylesheet" href={href} />)}
+    <slot name="head" />
+    {structuredData && <script type="application/ld+json" set:html={jsonLd(structuredData)} />}
+  </head>
+  <body data-yuubus-static-page={pageKind}>
+    <Fragment set:html={staticHeader()} />
+    <slot />
+    <Fragment set:html={staticFooter()} />
+  </body>
+</html>

@@ -1,0 +1,6 @@
+# Alias en español de las páginas legales. Cuando se publique el Aviso 1.1,
+# /privacidad/ pasa a ser la URL principal y /privacy/ redirige a ella.
+/privacidad /privacy/ 302
+/privacidad/ /privacy/ 302
+/terms /terminos/ 301
+/terms/ /terminos/ 301

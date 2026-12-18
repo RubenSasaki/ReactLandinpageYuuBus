@@ -1,0 +1,21 @@
+// Despliegue de yuubus.com en Cloudflare Workers con recursos estáticos.
+// NO desplegar sin autorización del propietario. El dominio se conecta el día del cambio.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yuubus-web",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "force-trailing-slash",
+    "run_worker_first": ["/eventos", "/eventos/*", "/events-preview.json", "/sitemap-eventos.xml"]
+  },
+  // Valores públicos (clave publishable). Se configuran en el panel o con `wrangler secret`/vars.
+  "vars": {
+    "EVENTS_SUPABASE_URL": "",
+    "EVENTS_SUPABASE_PUBLISHABLE_KEY": ""
+  },
+  "observability": { "enabled": true }
+}

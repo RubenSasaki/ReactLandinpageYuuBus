@@ -1,7 +1,8 @@
 node_modules/
-.catalog-qa/
 dist/
-.route-build-cache/
+.astro/
+.wrangler/
+.dev.vars
 
 .env
 .env.*
@@ -9,8 +10,5 @@ dist/
 
 .vercel/
 .vscode/
-
 .DS_Store
 *.log
-.vercel
-.env*

@@ -25,6 +25,18 @@ Estado: **C19 — candidata a producción** (rama `claude/astro-base`). Todo el 
 | `/eventos/…`, `/events-preview.json`, `/sitemap-eventos.xml` | Worker (`worker/index.mjs`) | Supabase RPC `eventos_publicos` compartida 5 min con la Cache API; respuestas de máx. 60 s. Indexación según `worker/event-policy.mjs` |
 | `/negocios/rancho-mijangos-preview/`, `/assets/…` | `public/` | Vista previa de negocio y recursos de la web anterior (no enlazados desde el sitio nuevo) |
 
+## Producción actual: Vercel (21 dic 2026)
+
+`www.yuubus.com` sigue en Vercel; el DNS no cambió. En Vercel (`VERCEL=1`), `npm run build` termina con `scripts/vercel-output.mjs`, que genera `.vercel/output` (Build Output API v3, el mismo método de la producción anterior):
+
+- `static/`: el sitio de `dist/`.
+- `functions/api/eventos.func`: la agenda, con el mismo código del Worker (`worker/vercel-node.mjs`). Lee `EVENTS_SUPABASE_URL` y `EVENTS_SUPABASE_PUBLISHABLE_KEY` (o `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`, como antes) de las variables del proyecto en Vercel.
+- `config.json`: `yuubus.com` → `www`, barra final, las redirecciones de `_redirects`, las cabeceras de `_headers`, la agenda y 404 real.
+
+En Cloudflare el script no hace nada; `wrangler.jsonc` sigue listo para la mudanza.
+
+Rollback: en Vercel, *Deployments* → el despliegue de producción anterior → *Instant Rollback*. No revertir `main` a `10f1872` para volver atrás: ese commit es de agosto y no es lo que estaba publicado.
+
 ## Comandos
 
 ```bash

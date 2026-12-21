@@ -129,6 +129,9 @@ for (const url of locs) if (!url.startsWith('/eventos/')) check(indexables.has(u
 const notFound = await readFile(path.join(DIST, '404.html'), 'utf8')
 check(notFound.includes('noindex'), 'La página 404 debe llevar noindex')
 
+// 4b. Nunca se publican muestras de revisión local.
+check(!files.some((f) => /\/_muestra\//.test(f)), 'Hay páginas de muestra en dist/')
+
 // 5. Sin mapas de origen publicados.
 check(!files.some((f) => f.endsWith('.map')), 'Hay source maps en dist/')
 

@@ -7,9 +7,12 @@ export function getSiteData() {
   cache ??= getCatalog().then((catalog) => {
     const clusters = buildStopClusters(catalog.routes)
     const hubs = buildStopHubs(catalog.routes, catalog.places)
-    const places = placeAccess(catalog.places, catalog.routes, hubs)
+    const access = placeAccess(catalog.places, catalog.routes, hubs)
+    // Lugares con parada registrada cerca: páginas indexables. El resto: ficha informativa.
+    const places = access.filter((p) => p.conectado)
+    const placesSinParada = access.filter((p) => !p.conectado)
     const routesById = new Map(catalog.routes.map((r) => [r.id, r]))
-    return { ...catalog, clusters, hubs, places, routesById, hubByStop: hubByStopId(hubs) }
+    return { ...catalog, clusters, hubs, places, placesSinParada, routesById, hubByStop: hubByStopId(hubs) }
   })
   return cache
 }

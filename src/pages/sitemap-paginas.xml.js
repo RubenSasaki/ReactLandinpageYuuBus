@@ -15,7 +15,6 @@ export async function GET() {
     { path: '/como-llegar/', lastmod: newest },
     ...places.map((p) => ({ path: `/como-llegar/${p.slug}/`, lastmod: newest })),
     ...(getNegocios().total >= MIN_INDEXABLE ? [{ path: '/negocios/' }] : []),
-    { path: '/eventos/' },
     { path: '/anunciate/' },
     { path: '/colabora/' },
     { path: '/privacy/' },

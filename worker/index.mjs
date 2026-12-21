@@ -2,19 +2,13 @@
 // Todo el sitio es estático (dist/). Este Worker solo atiende lo que cambia con
 // el reloj o con la agenda: /eventos/, /events-preview.json y /sitemap-eventos.xml.
 import { normalizeEvents, eventState } from './event-contract.mjs'
-import { listing, detail, missing, shell } from './event-render.mjs'
+import { listing, detail, missing, unavailable } from './event-render.mjs'
+import { indexacion } from './event-policy.mjs'
 import { urlset } from '../src/lib/sitemap.mjs'
 
 const FRESH_MS = 60_000
 const STALE_MS = 300_000
 const MAX_BYTES = 5_000_000
-
-// Mismos recursos que usa hoy la portada, para que compartir, el estado del
-// evento y el consentimiento de cookies sigan funcionando igual.
-export const ASSETS = {
-  styles: '<link rel="stylesheet" href="/assets/main-lCZxVQGV.css">',
-  scripts: '<script type="module" src="/assets/main-CVQEASE8.js"></script>',
-}
 
 export function cached(loader, { clock = Date.now } = {}) {
   let value, fetchedAt = 0, pending
@@ -39,17 +33,31 @@ async function readJson(url, init, fetcher = fetch) {
   return JSON.parse(text)
 }
 
-export async function loadEvents(env, fetcher = fetch) {
+// La respuesta de Supabase se comparte entre isolates del mismo centro de datos con la
+// Cache API durante 5 min: como máximo ~288 consultas al día por centro de datos, haya
+// el tráfico que haya. El estado (próximo, en curso, finalizado) se calcula en cada
+// petición con el reloj, así que no depende de esta caché.
+export const DATA_TTL_S = 300
+const CACHE_KEY = 'https://cache.yuubus.internal/eventos-publicos/v1'
+
+export async function loadEvents(env, fetcher = fetch, cache = globalThis.caches?.default) {
   const url = env.EVENTS_SUPABASE_URL
   const key = env.EVENTS_SUPABASE_PUBLISHABLE_KEY
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '') || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key || '')) {
     throw Error('Missing public Supabase configuration')
   }
-  const raw = await readJson(`${url}/rest/v1/rpc/eventos_publicos`, {
-    method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}',
-  }, fetcher)
+  let raw
+  const hit = cache ? await cache.match(CACHE_KEY).catch(() => undefined) : undefined
+  if (hit) raw = await hit.json()
+  else {
+    raw = await readJson(`${url}/rest/v1/rpc/eventos_publicos`, {
+      method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: '{}',
+    }, fetcher)
+  }
   const events = normalizeEvents(raw)
   if (events.some((e) => !e.start || !e.end)) throw Error('Missing event instants')
+  // Solo se comparte una respuesta que pasó el contrato.
+  if (cache && !hit) await cache.put(CACHE_KEY, new Response(JSON.stringify(raw), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${DATA_TTL_S}` } })).catch(() => {})
   return events
 }
 
@@ -86,8 +94,8 @@ export function nearbyStopsBlock(event, stops) {
     .slice(0, 5)
   if (!near.length) return ''
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]))
-  const items = near.map((s) => `<li><a href="/paradas/${esc(s.slug)}/">${esc(s.title)}</a> · a ${Math.round(s.d)} m · ${esc(s.codes.join(', '))}</li>`).join('')
-  return `<section class="event-mobility" aria-labelledby="paradas-cerca"><div><p class="section-tag">PARADAS CERCA</p><h2 id="paradas-cerca">Paradas registradas a menos de ${STOP_RADIUS_M} m</h2><ul>${items}</ul><p><small>Distancia en línea recta desde la ubicación del evento. Confirma horarios y servicio antes de salir.</small></p></div></section>`
+  const items = near.map((s) => `<li><a href="/paradas/${esc(s.slug)}/">${esc(s.title)}</a><span class="derecha">${Math.round(s.d)} m · ${esc(s.codes.join(', '))}</span></li>`).join('')
+  return `<section class="bloque" aria-labelledby="paradas-cerca"><h2 id="paradas-cerca">Paradas registradas a menos de ${STOP_RADIUS_M} m</h2><ul class="lista-simple">${items}</ul><p class="aviso">Distancia en línea recta desde la ubicación del evento. Confirma horarios y servicio antes de salir.</p></section>`
 }
 
 function respond(request, status, body, { type = 'text/html; charset=utf-8', cache = 'no-store', extra = {} } = {}) {
@@ -126,30 +134,27 @@ export async function handleEvents(request, env, { load = getEvents, clock = () 
       const preview = events.slice(0, 3).map(({ id, slug, title, venue, image, imageAlt, startDate }) => ({ id, slug, title, venue, image, imageAlt, startDate }))
       return respond(request, 200, JSON.stringify({ fetchedAt: new Date(snapshot.fetchedAt).toISOString(), events: preview }), { type: 'application/json; charset=utf-8', cache, extra })
     }
+    // Vigentes y finalizados con valor histórico (ver event-policy.mjs).
+    const indexables = snapshot.value.filter((e) => indexacion(e, now).indexar)
+    const historicos = indexables.filter((e) => indexacion(e, now).motivo === 'historico').reverse().slice(0, 6)
     if (path === '/sitemap-eventos.xml') {
-      const body = urlset([{ path: '/eventos/' }, ...events.map((e) => ({ path: `/eventos/${e.slug}/` }))])
+      const lastmod = (e) => (e.updatedAt ?? '').slice(0, 10) || undefined
+      const body = urlset([...(events.length ? [{ path: '/eventos/' }] : []), ...indexables.map((e) => ({ path: `/eventos/${e.slug}/`, lastmod: lastmod(e) }))])
       return respond(request, 200, body, { type: 'application/xml; charset=utf-8', cache, extra })
     }
     const slug = path.replace(/^\/eventos\/?/, '').replace(/\/$/, '')
-    if (!slug) return respond(request, 200, listing(events, ASSETS), { cache, extra })
-    // Un evento terminado que la agenda todavía publica se muestra como «Finalizado»
-    // (noindex). Uno que ya no está en la agenda no existe: 404.
+    if (!slug) return respond(request, 200, listing(events, historicos), { cache, extra })
+    // Un evento terminado que la agenda todavía publica se muestra como «Finalizado»;
+    // se indexa o no según event-policy.mjs. Uno que ya no está en la agenda: 404.
     const event = snapshot.value.find((e) => e.slug === slug)
-    if (!event) return respond(request, 404, missing(ASSETS), { cache, extra })
+    if (!event) return respond(request, 404, missing(), { cache, extra })
     const [routes, stops] = await Promise.all([staticIndex(env, request, '/routes-index.json'), staticIndex(env, request, '/paradas-index.json')])
-    const html = detail(event, routes, ASSETS, now).replace(/<\/main>(?![\s\S]*<\/main>)/, `${nearbyStopsBlock(event, stops)}</main>`)
+    const html = detail(event, routes, now, nearbyStopsBlock(event, stops))
     return respond(request, 200, html, { cache, extra })
   } catch {
     if (json) return respond(request, 503, JSON.stringify({ error: 'Agenda temporalmente no disponible' }), { type: 'application/json; charset=utf-8', extra: { 'Retry-After': '60' } })
     if (xml) return respond(request, 503, '', { type: 'application/xml; charset=utf-8', extra: { 'Retry-After': '60' } })
-    return respond(request, 503, shell({
-      title: 'Agenda temporalmente no disponible | YuuBus',
-      description: 'No pudimos actualizar la agenda. Intenta nuevamente en unos minutos.',
-      canonical: 'https://www.yuubus.com/eventos/',
-      assets: ASSETS,
-      robots: 'noindex, follow',
-      body: '<main id="contenido" class="event-page event-directory-hero"><h1>No pudimos cargar la agenda.</h1><p>Intenta nuevamente en unos minutos.</p><a href="/">Volver al inicio</a></main>',
-    }), { extra: { 'Retry-After': '60' } })
+    return respond(request, 503, unavailable(), { extra: { 'Retry-After': '60' } })
   }
 }
 
@@ -157,10 +162,45 @@ export function isEventPath(pathname) {
   return /^\/eventos(?:\/|$)/.test(pathname) || pathname === '/events-preview.json' || pathname === '/sitemap-eventos.xml'
 }
 
+// Preview privado (wrangler.preview.jsonc): contraseña y noindex en todo. Si falta la
+// contraseña, no se sirve nada (falla cerrado).
+const encoder = new TextEncoder()
+async function sameSecret(a, b) {
+  const [x, y] = await Promise.all([a, b].map((v) => crypto.subtle.digest('SHA-256', encoder.encode(v))))
+  const u = new Uint8Array(x), w = new Uint8Array(y)
+  let diff = 0
+  for (let i = 0; i < u.length; i++) diff |= u[i] ^ w[i]
+  return diff === 0
+}
+export async function previewGate(request, env) {
+  if (env.PREVIEW !== '1') return null
+  const token = env.PREVIEW_TOKEN
+  if (!token || token.length < 12) return new Response('Preview sin contraseña configurada.', { status: 503, headers: { 'X-Robots-Tag': 'noindex, nofollow' } })
+  const header = request.headers.get('Authorization') ?? ''
+  let pass = ''
+  try { pass = header.startsWith('Basic ') ? atob(header.slice(6)).split(':').slice(1).join(':') : '' } catch { pass = '' }
+  if (pass && await sameSecret(pass, token)) return null
+  return new Response('Acceso restringido a revisión.', {
+    status: 401,
+    headers: { 'WWW-Authenticate': 'Basic realm="YuuBus preview", charset="UTF-8"', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' },
+  })
+}
+
+async function route(request, env) {
+  const { pathname } = new URL(request.url)
+  if (isEventPath(pathname)) return handleEvents(request, env)
+  return env.ASSETS.fetch(request)
+}
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url)
-    if (isEventPath(pathname)) return handleEvents(request, env)
-    return env.ASSETS.fetch(request)
+    const blocked = await previewGate(request, env)
+    if (blocked) return blocked
+    const response = await route(request, env)
+    if (env.PREVIEW !== '1') return response
+    const copy = new Response(response.body, response)
+    copy.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    copy.headers.set('Cache-Control', 'private, no-store')
+    return copy
   },
 }

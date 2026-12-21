@@ -1,0 +1,22 @@
+// Preview PRIVADO para revisión física (iPhone y Samsung). No usa el dominio, no cambia DNS
+// ni producción: vive solo en https://yuubus-web-preview.<cuenta>.workers.dev.
+// Todo pasa por el Worker (run_worker_first: true) para exigir contraseña y añadir noindex.
+// Publicar: npm run preview:deploy (requiere autorización y `wrangler login`).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yuubus-web-preview",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "force-trailing-slash",
+    "run_worker_first": true
+  },
+  // PREVIEW_TOKEN (contraseña) y las variables de eventos van con `wrangler secret put --config wrangler.preview.jsonc`.
+  "vars": { "PREVIEW": "1" },
+  "observability": { "enabled": true }
+}

@@ -6,7 +6,11 @@ import { SITE_ORIGIN } from '../../lib/chrome.mjs'
 import santoDomingo from '../../brand/routes-santo-domingo-line.svg?raw'
 
 const { routes } = await getSiteData()
-const groups = ['BinniBus', 'CityBus', null].map((system) => ({ system, routes: routes.filter((r) => r.system === system) })).filter((g) => g.routes.length)
+// Agrupación por sistema solo cuando exista una denominación aprobada (ver SYSTEMS en catalog.mjs).
+const systems = [...new Set(routes.map((r) => r.system).filter(Boolean))]
+const groups = systems.length
+  ? [...systems, null].map((system) => ({ system, routes: routes.filter((r) => r.system === system) })).filter((g) => g.routes.length)
+  : [{ system: undefined, routes }]
 const search = (r) => [r.id, r.code, r.name, r.system ?? '', r.origin, r.destination].join(' ')
 const structuredData = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'BreadcrumbList', itemListElement: [
@@ -32,8 +36,8 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
       <p aria-live="polite" data-filtro-count="rutas">{routes.length} rutas</p>
     </div>
     {groups.map((group) => (
-      <section data-filtro-grupo aria-label={group.system ? `Rutas ${group.system}` : 'Otras rutas'} style="margin-bottom:36px">
-        <h2>{group.system ? `Rutas ${group.system}` : 'Otras rutas'}</h2>
+      <section data-filtro-grupo aria-label={group.system ? `Rutas ${group.system}` : group.system === null ? 'Otras rutas' : 'Todas las rutas'} style="margin-bottom:36px">
+        {group.system !== undefined && <h2>{group.system ? `Rutas ${group.system}` : 'Otras rutas'}</h2>}
         <div class="rejilla">
           {group.routes.map((r) => (
             <article class="tarjeta tarjeta--ruta" style={`--ruta:${r.color}`} data-filtro-item={search(r)}>

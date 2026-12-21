@@ -1,10 +1,12 @@
 ---
 // Plantilla de páginas legales: HTML estático, legible sin JavaScript.
 import Base from '../layouts/Base.astro'
+import { breadcrumbs } from '../lib/chrome.mjs'
 interface Props { title: string; description: string; path: string; heading: string; updated?: string }
 const { title, description, path, heading, updated } = Astro.props
+const structuredData = breadcrumbs([['Inicio', '/'], [heading, path]])
 ---
-<Base title={title} description={description} path={path} section="legal">
+<Base title={title} description={description} path={path} section="legal" structuredData={structuredData}>
   <main id="contenido" class="contenedor seccion legal">
     <p class="etiqueta">YuuBus</p>
     <h1>{heading}</h1>

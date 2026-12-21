@@ -44,9 +44,11 @@ test('un feed inválido hace fallar el build en vez de publicar un catálogo vac
   )
 })
 
-test('sistema solo si el feed lo dice', () => {
-  assert.equal(systemLabel('binnibus'), 'BinniBus')
-  assert.equal(systemLabel('citibus'), 'CityBus')
+test('denominación del sistema solo con mapa aprobado', () => {
+  // Sin denominación aprobada no se muestra ninguna; con un mapa aprobado, sí.
+  assert.equal(systemLabel('citibus'), null)
+  assert.equal(systemLabel('binnibus'), null)
+  assert.equal(systemLabel('Binnibús', { binnibus: 'BinniBus' }), 'BinniBus')
   assert.equal(systemLabel('camiòn'), null)
   assert.equal(systemLabel(undefined), null)
 })
@@ -56,7 +58,7 @@ test('código, título y descripción como los busca la gente', async () => {
   assert.equal(displayCode('RA07'), 'RA-07')
   assert.equal(route.code, 'RA-07')
   assert.equal(routeTitle(route), 'Ruta RA-07 Uxacha: Guadalupe Victoria → Colonia La Soledad | YuuBus')
-  assert.match(routeDescription(route), /^Recorrido y 4 paradas registradas de la ruta RA-07 \(BinniBus\)/)
+  assert.match(routeDescription(route), /^Recorrido y 4 paradas registradas de la ruta RA-07 en Oaxaca/)
   assert.match(routeDescription(route), /Pasa por Cuauhtémoc, Asilo, 10 de Marzo\.$/)
 })
 

@@ -5,7 +5,7 @@ import { CATEGORY_LABEL } from '../../lib/network.mjs'
 import { SITE_ORIGIN } from '../../lib/chrome.mjs'
 import templo from '../../brand/home-stepped-temple-line.svg?raw'
 
-const { places } = await getSiteData()
+const { places, placesSinParada } = await getSiteData()
 const order = ['cultura', 'mercado', 'zonaUrbana', 'institucion']
 const groups = order.map((key) => ({ key, label: CATEGORY_LABEL[key], places: places.filter((p) => p.category === key).sort((a, b) => a.name.localeCompare(b.name, 'es')) })).filter((g) => g.places.length)
 ---
@@ -42,6 +42,15 @@ const groups = order.map((key) => ({ key, label: CATEGORY_LABEL[key], places: pl
       </section>
     ))}
     <p data-filtro-vacio hidden>No tenemos ese lugar todavía.</p>
+    {placesSinParada.length > 0 && (
+      <section class="bloque" aria-labelledby="t-sin-parada">
+        <h2 id="t-sin-parada">Lugares sin parada registrada cerca</h2>
+        <p>Todavía no hay una parada de YuuBus a menos de 500 m de estos lugares. No mostramos rutas que no estén registradas en campo.</p>
+        <ul class="lista-simple">
+          {placesSinParada.map((p) => <li><a href={`/como-llegar/${p.slug}/`}>{p.name}</a><span class="derecha">{CATEGORY_LABEL[p.category] ?? 'Lugar'}</span></li>)}
+        </ul>
+      </section>
+    )}
   </main>
   <script is:inline type="module" src="/js/filtro.js"></script>
 </Base>

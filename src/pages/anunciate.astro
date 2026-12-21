@@ -1,0 +1,101 @@
+---
+// Anúnciate: texto, planes y precios vigentes del sitio publicado (src/data/planes.json).
+// Cambiar precios o prestaciones requiere autorización del propietario.
+import Base from '../layouts/Base.astro'
+import { breadcrumbs, SITE_ORIGIN } from '../lib/chrome.mjs'
+import { whatsapp, correo } from '../lib/contacto.mjs'
+import { capturasPara } from '../lib/capturas.mjs'
+import planesData from '../data/planes.json'
+
+const { planes } = planesData
+const tono = { anil: 'var(--anil)', naranja: 'var(--naranja)', grana: 'var(--grana)', maguey: 'var(--maguey)' }
+const [captura] = await capturasPara({ pantallas: ['planea-tu-viaje', 'como-llegar'], max: 1 })
+const structuredData = [
+  breadcrumbs([['Inicio', '/'], ['Anúnciate', '/anunciate/']]),
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Anúnciate en YuuBus', url: `${SITE_ORIGIN}/anunciate/`, inLanguage: 'es-MX' },
+]
+---
+<Base title="Anúnciate en YuuBus | Negocios de Oaxaca" description="Dale presencia a tu negocio en YuuBus. Conoce los planes y contáctanos por WhatsApp para que más personas sepan dónde estás y cómo llegar." path="/anunciate/" section="anunciate" structuredData={structuredData}>
+  <main id="contenido">
+    <section class="hero hero--simple">
+      <div class="contenedor">
+        <div>
+          <p class="etiqueta">Tu negocio, más cerca</p>
+          <h1>Haz que más personas descubran tu negocio y <span>sepan cómo llegar.</span></h1>
+          <p class="intro">YuuBus es la app para consultar transporte público y descubrir Oaxaca. Tu negocio puede estar presente cuando alguien busca un lugar al que ir.</p>
+          <div class="acciones">
+            <a class="boton boton--primario" href={whatsapp('advertise')} target="_blank" rel="noopener noreferrer">Hablemos por WhatsApp ↗</a>
+            <a class="boton boton--secundario" href="#planes">Ver planes y precios ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion seccion--ajustada" aria-labelledby="t-valor">
+      <div class="contenedor">
+        <h2 id="t-valor">Que te conozcan. Que te encuentren. Que lleguen.</h2>
+        <div class="rejilla rejilla--3">
+          <article class="tarjeta"><span class="paso">1</span><h3>Cuenta qué ofreces</h3><p>Nombre, categoría, descripción y fotografías para que las personas conozcan tu negocio.</p></article>
+          <article class="tarjeta"><span class="paso">2</span><h3>Facilita el contacto</h3><p>Ubicación, horarios, teléfono, WhatsApp y redes sociales, reunidos en tu perfil.</p></article>
+          <article class="tarjeta"><span class="paso">3</span><h3>Ayuda a llegar</h3><p>Conecta tu ubicación con las opciones de transporte disponibles en YuuBus.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion seccion--ajustada" aria-labelledby="t-llegar">
+      <div class={captura ? 'contenedor dos-columnas' : 'contenedor'}>
+        <div>
+          <p class="etiqueta">Del lugar al recorrido</p>
+          <h2 id="t-llegar">Una dirección es útil. Saber cómo llegar, también.</h2>
+          <p class="intro">La persona consulta un lugar, toca <strong>Cómo llegar</strong> y elige desde dónde salir. YuuBus le permite comparar las opciones de viaje disponibles.</p>
+          <p>Para tu negocio, revisamos contigo su ubicación y la información que aparecerá antes de publicarla.</p>
+        </div>
+        {captura && (
+          <figure class="captura-sola">
+            <img src={captura.src} alt={captura.alt} width={captura.width} height={captura.height} loading="lazy" decoding="async" />
+            <figcaption>Captura real de «{captura.pantalla}» · {captura.etiqueta}</figcaption>
+          </figure>
+        )}
+      </div>
+    </section>
+
+    <section class="seccion seccion--ajustada" id="planes" aria-labelledby="t-planes">
+      <div class="contenedor">
+        <p class="etiqueta">Planes actuales</p>
+        <h2 id="t-planes">Elige el nivel de presencia para tu negocio.</h2>
+        <div class="planes">
+          {planes.map((p) => (
+            <article class="plan" style={`--plan:${tono[p.tone] ?? 'var(--anil)'}`}>
+              <header>
+                <p class="plan-nombre">Plan {p.name}</p>
+                <p class="plan-precio">{p.price}<small>{p.billing}</small></p>
+              </header>
+              <p class="plan-incluye">{p.includesLabel}</p>
+              <ul>{p.benefits.map((b) => <li>{b}</li>)}</ul>
+              <p class="plan-ideal"><strong>Ideal para</strong> {p.idealFor}</p>
+              <a class="boton boton--secundario" href={whatsapp('advertise')} target="_blank" rel="noopener noreferrer" aria-label={`Consultar plan ${p.name} por WhatsApp`}>Consultar por WhatsApp ↗</a>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion seccion--ajustada" id="empezar" aria-labelledby="t-empezar">
+      <div class="contenedor franja franja--columna">
+        <div>
+          <p class="etiqueta">Hablemos de tu negocio</p>
+          <h2 id="t-empezar">Empieza con una conversación.</h2>
+          <ol class="pasos">
+            <li><strong>Escríbenos por WhatsApp.</strong> Cuéntanos qué tipo de negocio tienes.</li>
+            <li><strong>Revisamos juntos las opciones.</strong> Resolvemos dudas del plan y de la información de tu perfil.</li>
+            <li><strong>Confirma cómo aparecerás.</strong> Acordamos contigo los detalles antes de publicar.</li>
+          </ol>
+        </div>
+        <div class="acciones">
+          <a class="boton boton--primario" href={whatsapp('advertise')} target="_blank" rel="noopener noreferrer">Hablemos por WhatsApp ↗</a>
+          <a class="boton boton--secundario" href={correo('advertise')}>Prefiero escribir por correo</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>

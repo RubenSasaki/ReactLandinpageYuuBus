@@ -35,12 +35,15 @@ async function readSource(base, name) {
   return JSON.parse(text)
 }
 
-// Nombre del sistema tal como lo indica el feed. Sin dato, no se inventa.
-const SYSTEMS = { citibus: 'CityBus', binnibus: 'BinniBus' }
-export function systemLabel(tipo) {
+// Denominación pública del sistema (CityBus, BinniBus u otra): pendiente de decisión del
+// CEO y PAPU PRO. Mientras tanto la web no muestra ninguna y conserva el valor editorial
+// del feed (`tipo`) sin tocarlo. La app 1.1.0 agrupa `citibus` y `binnibus` como «Binnibús».
+// Para activarla, llenar este mapa con la denominación aprobada: no hay que tocar páginas.
+export const SYSTEMS = {}
+export function systemLabel(tipo, systems = SYSTEMS) {
   if (typeof tipo !== 'string') return null
   const key = tipo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
-  return SYSTEMS[key] ?? null
+  return systems[key] ?? null
 }
 
 // RA07 -> RA-07, como se nombran las rutas en la calle y en la prensa.
@@ -97,6 +100,7 @@ export async function loadCatalog({ base = feedBase(), now = new Date(), read = 
       ...route,
       legacySlug: route.slug,
       slug: routeSlug(route),
+      tipo: typeof document.tipo === 'string' ? document.tipo : null,
       system: systemLabel(document.tipo),
       code: displayCode(route.id),
       updated: versionDate(entry.version) ?? versionDate(index.generatedAt?.slice(0, 10)),

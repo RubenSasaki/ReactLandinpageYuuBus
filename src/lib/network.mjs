@@ -145,8 +145,10 @@ export function placeAccess(places, routes, hubs) {
         hub: byStop.get(cluster.stopIds[0]) ?? null,
       })),
       routeIds,
+      // Sin parada registrada a menos de PLACE_RADIUS_M no se inventa una conexión.
+      conectado: stops.length > 0,
     }
-  }).filter((p) => p.stops.length > 0)
+  })
 }
 
 // Rutas que comparten paradas con una ruta, ordenadas por paradas en común.

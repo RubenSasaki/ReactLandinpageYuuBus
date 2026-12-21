@@ -1,7 +1,8 @@
 ---
-// Documento base del sitio nuevo (Sistema C). Sin JavaScript salvo donde una
-// página lo pide (buscador, mapa). Sin herramientas de medición de terceros.
-import { SITE_ORIGIN, PLAY_URL, SUPPORT_EMAIL, jsonLd } from '../lib/chrome.mjs'
+// Documento base del sitio nuevo (Sistema C). Cabecera, pie y metadatos vienen de
+// src/lib/chrome.mjs, la misma fuente que usa el Worker de eventos.
+// Sin JavaScript salvo donde una página lo pide. Sin medición de terceros.
+import { SITE_ORIGIN, headMeta, siteHeader, siteFooter } from '../lib/chrome.mjs'
 
 interface Props {
   title: string
@@ -9,109 +10,23 @@ interface Props {
   path: string
   robots?: string
   structuredData?: object | object[]
-  section?: 'inicio' | 'rutas' | 'paradas' | 'lugares' | 'eventos' | 'negocios' | 'legal'
-  ogImage?: string
+  section?: 'inicio' | 'rutas' | 'paradas' | 'lugares' | 'eventos' | 'negocios' | 'legal' | 'anunciate' | 'colabora'
+  og?: { url: string; width?: number; height?: number; alt: string }
+  type?: 'website' | 'article'
 }
 
-const {
-  title,
-  description,
-  path,
-  robots = 'index, follow, max-image-preview:large',
-  structuredData,
-  section,
-  ogImage = `${SITE_ORIGIN}/og-yuubus.png`,
-} = Astro.props
+const { title, description, path, robots, structuredData, section, og, type } = Astro.props
 const canonical = new URL(path, SITE_ORIGIN).href
-const nav = [
-  { href: '/rutas/', label: 'Rutas', key: 'rutas' },
-  { href: '/paradas/', label: 'Paradas', key: 'paradas' },
-  { href: '/como-llegar/', label: 'Cómo llegar', key: 'lugares' },
-  { href: '/eventos/', label: 'Eventos', key: 'eventos' },
-  { href: '/negocios/', label: 'Negocios', key: 'negocios' },
-]
-const year = new Date().getFullYear()
 ---
 <!doctype html>
 <html lang="es-MX">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="robots" content={robots} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:site_name" content="YuuBus" />
-    <meta property="og:locale" content="es_MX" />
-    <meta property="og:image" content={ogImage} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="theme-color" content="#2D1B69" />
-    <meta name="geo.region" content="MX-OAX" />
-    <meta name="geo.placename" content="Oaxaca de Juárez" />
-    <link rel="icon" type="image/svg+xml" href="/brand/yuubus-simbolo.svg" />
-    <link rel="icon" type="image/png" href="/yuubus-icon-192.png" />
-    <link rel="apple-touch-icon" href="/yuubus-icon-192.png" />
-    <link rel="preload" href="/assets/production-202609/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles/site.css" />
+    <Fragment set:html={headMeta({ title, description, canonical, robots, og, type, structuredData })} />
     <slot name="head" />
-    {structuredData && <script type="application/ld+json" set:html={jsonLd(structuredData)} />}
   </head>
   <body>
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
-    <header class="cabecera">
-      <div class="contenedor">
-        <a class="marca" href="/" aria-label="YuuBus, inicio">
-          <img src="/brand/yuubus-simbolo.svg" alt="" width="38" height="36" />
-          <span>YuuBus</span>
-        </a>
-        <nav class="nav" aria-label="Principal">
-          {nav.map((item) => (
-            <a href={item.href} aria-current={section === item.key ? 'page' : undefined}>{item.label}</a>
-          ))}
-        </nav>
-        <a class="boton boton--primario" href={PLAY_URL} rel="noopener noreferrer" target="_blank">Descargar</a>
-        <details class="menu-movil">
-          <summary aria-label="Abrir menú">Menú</summary>
-          <nav aria-label="Principal (móvil)">
-            {nav.map((item) => <a href={item.href}>{item.label}</a>)}
-            <a href="/anunciate/">Anúnciate</a>
-          </nav>
-        </details>
-      </div>
-    </header>
+    <Fragment set:html={siteHeader(section)} />
     <slot />
-    <footer class="pie">
-      <div class="greca" aria-hidden="true"></div>
-      <div class="contenedor">
-        <div>
-          <strong>YuuBus</strong>
-          <p>Muévete y descubre Oaxaca.<br />Un producto de MonteCode.</p>
-          <p><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
-        </div>
-        <nav aria-label="Pie de página">
-          <a href="/rutas/">Rutas</a>
-          <a href="/paradas/">Paradas</a>
-          <a href="/como-llegar/">Cómo llegar</a>
-          <a href="/eventos/">Eventos</a>
-          <a href="/negocios/">Negocios</a>
-          <a href="/anunciate/">Anúnciate</a>
-          <a href="/colabora/">Colabora</a>
-          <a href="/privacy/">Aviso de privacidad</a>
-          <a href="/terminos/">Términos y condiciones</a>
-          <a href={PLAY_URL} rel="noopener noreferrer" target="_blank">Google Play</a>
-        </nav>
-        <small>
-          Información comunitaria, no oficial: YuuBus no representa a BinniBus, a la Secretaría de Movilidad ni a ningún operador.
-          Recorridos y paradas registrados en campo; pueden cambiar sin aviso. © {year} MonteCode · Oaxaca de Juárez, México.
-        </small>
-      </div>
-    </footer>
+    <Fragment set:html={siteFooter()} />
   </body>
 </html>

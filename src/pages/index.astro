@@ -1,11 +1,11 @@
 ---
-import { readdirSync } from 'node:fs'
 import Base from '../layouts/Base.astro'
 import RouteNetwork from '../components/RouteNetwork.astro'
 import { getSiteData } from '../lib/site-data.mjs'
 import { routePreview, cleanName, titleCase } from '../lib/catalog.mjs'
 import { CATEGORY_LABEL } from '../lib/network.mjs'
-import { SITE_ORIGIN, PLAY_URL } from '../lib/chrome.mjs'
+import { SITE_ORIGIN, PLAY_URL, SUPPORT_EMAIL } from '../lib/chrome.mjs'
+import { capturasPara } from '../lib/capturas.mjs'
 import mitla from '../brand/home-mitla-line.svg?raw'
 import santoDomingo from '../brand/routes-santo-domingo-line.svg?raw'
 import templo from '../brand/home-stepped-temple-line.svg?raw'
@@ -17,13 +17,12 @@ const featured = routePreview(routes).map((p) => routesById.get(p.id))
 const topHubs = hubs.slice(0, 8)
 const topPlaces = ['cultura', 'mercado'].flatMap((c) => places.filter((p) => p.category === c)).sort((a, b) => b.routeIds.length - a.routeIds.length).slice(0, 6)
 
-// Capturas reales de la app: solo se muestran si existen en public/capturas/qa42/.
-let capturas = []
-try { capturas = readdirSync('public/capturas/qa42').filter((f) => /\.(webp|png|jpg|avif)$/.test(f)).sort().slice(0, 3) } catch { capturas = [] }
+// Capturas auténticas registradas en src/data/capturas.json. Sin ellas, ninguna.
+const capturas = await capturasPara({ max: 3 })
 
 const structuredData = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: 'YuuBus', inLanguage: 'es-MX', description: 'Rutas de transporte público, paradas, lugares y eventos de Oaxaca.' },
-  { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#montecode`, name: 'MonteCode', url: `${SITE_ORIGIN}/`, email: 'montealbancode@gmail.com', areaServed: { '@type': 'City', name: 'Oaxaca de Juárez' } },
+  { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#montecode`, name: 'MonteCode', url: `${SITE_ORIGIN}/`, email: SUPPORT_EMAIL, logo: `${SITE_ORIGIN}/yuubus-icon.png`, areaServed: { '@type': 'City', name: 'Oaxaca de Juárez' } },
   { '@type': 'MobileApplication', '@id': `${SITE_ORIGIN}/#app`, name: 'YuuBus', alternateName: 'Yuu Bus: Rutas Oaxaca', operatingSystem: 'Android', applicationCategory: 'TravelApplication', offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN' }, downloadUrl: PLAY_URL, publisher: { '@id': `${SITE_ORIGIN}/#montecode` }, inLanguage: 'es-MX' },
 ] }
 ---
@@ -150,7 +149,9 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
             <a class="boton boton--primario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar para Android</a>
           </div>
           {capturas.length > 0 ? (
-            <div class="capturas">{capturas.map((f) => <img src={`/capturas/qa42/${f}`} alt="Captura de pantalla de YuuBus" width="360" height="780" loading="lazy" />)}</div>
+            <div class="capturas">{capturas.map((c) => (
+              <figure><img src={c.src} alt={c.alt} width={c.width} height={c.height} loading="lazy" decoding="async" /><figcaption>{c.pantalla} · {c.etiqueta}</figcaption></figure>
+            ))}</div>
           ) : null}
         </div>
       </div>

@@ -48,7 +48,10 @@ test('lugares: paradas a menos de 500 m, rutas y tiempo a pie aproximado', () =>
   assert.deepEqual(zocalo.routeIds, ['RC01', 'RC02', 'RT01'])
   assert.equal(zocalo.stops[0].hub.slug, 'cuauhtemoc')
   assert.ok(zocalo.stops[0].walkMin >= 1)
-  assert.equal(lejos, undefined, 'sin parada cerca no hay página')
+  assert.equal(zocalo.conectado, true)
+  assert.equal(lejos.conectado, false, 'sin parada cerca no se inventa conexión')
+  assert.deepEqual(lejos.stops, [])
+  assert.deepEqual(lejos.routeIds, [])
 })
 
 test('rutas relacionadas por paradas en común', () => {

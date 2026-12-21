@@ -6,8 +6,8 @@ import { getSiteData } from '../../lib/site-data.mjs'
 import { SITE_ORIGIN } from '../../lib/chrome.mjs'
 
 export async function getStaticPaths() {
-  const { places } = await getSiteData()
-  return places.map((place) => ({ params: { slug: place.slug }, props: { place } }))
+  const { places, placesSinParada } = await getSiteData()
+  return [...places, ...placesSinParada].map((place) => ({ params: { slug: place.slug }, props: { place } }))
 }
 
 const { place } = Astro.props
@@ -16,10 +16,13 @@ const path = `/como-llegar/${place.slug}/`
 const canonical = new URL(path, SITE_ORIGIN).href
 const routes = place.routeIds.map((id) => routesById.get(id)).filter(Boolean)
 const nearest = place.stops[0]
+const conectado = place.conectado
 const lat = place.lat.toFixed(6), lng = place.lng.toFixed(6)
 const category = CATEGORY_LABEL[place.category] ?? 'Lugar'
-const title = `Cómo llegar a ${place.name} en camión | YuuBus`
-const description = `Paradas registradas cerca de ${place.name} (${place.municipality ?? 'Oaxaca'}) y ${routes.length} rutas de transporte público que paran a menos de ${PLACE_RADIUS_M} m.`
+const title = conectado ? `Cómo llegar a ${place.name} en camión | YuuBus` : `${place.name}: sin ruta registrada en YuuBus | YuuBus`
+const description = conectado
+  ? `Paradas registradas cerca de ${place.name} (${place.municipality ?? 'Oaxaca'}) y ${routes.length} rutas de transporte público que paran a menos de ${PLACE_RADIUS_M} m.`
+  : `YuuBus todavía no tiene una parada registrada a menos de ${PLACE_RADIUS_M} m de ${place.name}. No indicamos conexiones que no estén registradas en campo.`
 const structuredData = [
   { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
@@ -30,7 +33,30 @@ const structuredData = [
     address: { '@type': 'PostalAddress', addressLocality: place.locality ?? place.municipality ?? 'Oaxaca de Juárez', addressRegion: 'Oaxaca', addressCountry: 'MX' } },
 ]
 ---
-<Base title={title} description={description} path={path} section="lugares" structuredData={structuredData}>
+<Base title={title} description={description} path={path} section="lugares" structuredData={structuredData} robots={conectado ? undefined : 'noindex, follow'}>
+  {!conectado ? (
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/como-llegar/">Cómo llegar</a><span>/</span><span aria-current="page">{place.name}</span></nav>
+    <header class="detalle-cabeza">
+      <div class="chips"><span class="chip">{category}</span>{place.municipality && <span class="chip">{place.municipality}</span>}<span class="estado estado--finalizado">Sin ruta registrada</span></div>
+      <h1>{place.name}</h1>
+      <p class="intro">{`Ninguna parada del catálogo de YuuBus está a menos de ${PLACE_RADIUS_M} m de ${place.name}, así que todavía no podemos indicarte una ruta de transporte público para llegar.`}</p>
+    </header>
+    <section class="bloque" aria-labelledby="t-limite">
+      <h2 id="t-limite">Por qué no mostramos una ruta</h2>
+      <p>YuuBus solo muestra recorridos y paradas registrados en campo. Llegar a este lugar puede requerir un servicio que aún no está en el catálogo, como transporte turístico, taxi o colectivo, o una caminata larga desde la parada más cercana. No lo sustituimos con una estimación.</p>
+      <dl class="datos">
+        <div><dt>Ubicación</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">Ver en el mapa</a></dd></div>
+        <div><dt>Paradas a menos de {PLACE_RADIUS_M} m</dt><dd>Ninguna registrada</dd></div>
+      </dl>
+    </section>
+    <section class="bloque franja" aria-labelledby="t-ayuda">
+      <div><h2 id="t-ayuda">¿Sabes cómo llegar en transporte público?</h2><p>Si conoces una ruta o parada que llegue aquí, ayúdanos a registrarla y validarla.</p></div>
+      <a class="boton boton--secundario" href="/colabora/">Colaborar con información</a>
+    </section>
+    <p class="aviso">Información comunitaria, no oficial. <a href="/como-llegar/">Ver lugares con paradas registradas cerca</a>.</p>
+  </main>
+  ) : (
   <main id="contenido" class="contenedor">
     <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/como-llegar/">Cómo llegar</a><span>/</span><span aria-current="page">{place.name}</span></nav>
     <header class="detalle-cabeza">
@@ -72,4 +98,5 @@ const structuredData = [
 
     <p class="aviso">Distancias en línea recta desde las paradas registradas; el tiempo a pie es aproximado (80 m por minuto). Para elegir origen y transbordos usa «Planea tu viaje» en la app. Información comunitaria, no oficial.</p>
   </main>
+  )}
 </Base>

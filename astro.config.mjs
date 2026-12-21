@@ -1,5 +1,28 @@
 // @ts-check
 import { defineConfig } from 'astro/config'
+import { writeFile, readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+
+// Redirecciones 301 de las URLs de ruta anteriores (/rutas/ra-07/) a las nuevas
+// (/rutas/ra07-uxacha/). Se generan desde el catálogo al terminar el build.
+function legacyRouteRedirects() {
+  return {
+    name: 'yuubus-legacy-route-redirects',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        const { getCatalog } = await import('./src/lib/catalog.mjs')
+        const { routes } = await getCatalog()
+        const file = fileURLToPath(new URL('_redirects', dir))
+        const base = await readFile(file, 'utf8').catch(() => '')
+        const lines = routes.filter((r) => r.legacySlug !== r.slug).flatMap((r) => [
+          `/rutas/${r.legacySlug} /rutas/${r.slug}/ 301`,
+          `/rutas/${r.legacySlug}/ /rutas/${r.slug}/ 301`,
+        ])
+        await writeFile(file, `${base.trimEnd()}\n\n# URLs anteriores de rutas (generado en el build)\n${lines.join('\n')}\n`)
+      },
+    },
+  }
+}
 
 // Sitio 100 % estático: Cloudflare sirve dist/ y un Worker pequeño atiende eventos.
 export default defineConfig({
@@ -7,6 +30,6 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory', inlineStylesheets: 'never' },
-  // Los mapas de origen no se publican.
-  vite: { build: { sourcemap: false } },
+  integrations: [legacyRouteRedirects()],
+  vite: { build: { sourcemap: false, chunkSizeWarningLimit: 1200 } },
 })

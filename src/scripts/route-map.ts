@@ -85,6 +85,14 @@ export function mountRouteMap(root: Document = document) {
       const [maplibre, worker] = await Promise.all([
         import('maplibre-gl'),
         import('maplibre-gl/dist/maplibre-gl-worker.mjs?url').then((m) => m.default),
+        // La hoja de estilos del mapa también se pide solo al tocar (no bloquea la página).
+        import('maplibre-gl/dist/maplibre-gl.css?url').then((m) => new Promise<void>((resolve) => {
+          const link = document.createElement('link')
+          link.rel = 'stylesheet'
+          link.href = m.default
+          link.onload = link.onerror = () => resolve()
+          document.head.append(link)
+        })),
       ])
       if (settled) return
       maplibre.setWorkerUrl(worker)
@@ -133,6 +141,7 @@ export function mountRouteMap(root: Document = document) {
         stage.classList.remove('is-map-loading')
         stage.classList.add('is-map-ready')
         block.classList.add('is-map-ready')
+        map.resize()
         say(`Mapa interactivo de la ruta ${data.code}.`)
       })
     } catch {

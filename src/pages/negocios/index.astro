@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro'
+import { getNegocios, CATEGORIAS, MIN_INDEXABLE } from '../../lib/negocios.mjs'
+import { getSiteData } from '../../lib/site-data.mjs'
+import { distanceM } from '../../lib/network.mjs'
+
+const { organicos, patrocinados, total } = getNegocios()
+const site = await getSiteData()
+// Parada registrada más cercana a cada ficha, para «cómo llegar».
+const nearestStop = (n) => site.clusters.map((c) => ({ c, d: distanceM(n, c) })).sort((a, b) => a.d - b.d)[0]
+const robots = total >= MIN_INDEXABLE ? 'index, follow' : 'noindex, follow'
+const ficha = (n) => ({ ...n, parada: nearestStop(n) })
+---
+<Base title="Negocios de Oaxaca cerca del transporte público | YuuBus" description="Negocios locales de Oaxaca con su ubicación y la parada de camión más cercana." path="/negocios/" section="negocios" robots={robots}>
+  <main id="contenido" class="contenedor seccion">
+    <p class="etiqueta">Hecho en Oaxaca</p>
+    <h1>Negocios cerca de tu ruta</h1>
+    <p class="intro">Comida, café, mercados, artesanías y servicios locales, con la parada de camión más cercana para llegar.</p>
+    <div class="chips" style="margin-bottom:28px">{Object.values(CATEGORIAS).map((c) => <span class="chip">{c}</span>)}</div>
+
+    {patrocinados.length > 0 && (
+      <section aria-labelledby="destacados" style="margin-bottom:36px">
+        <h2 id="destacados">Destacados <span class="chip">Patrocinado</span></h2>
+        <div class="rejilla">
+          {patrocinados.map(ficha).map((n) => (
+            <article class="tarjeta">
+              <span class="chip">Patrocinado</span>
+              <h3>{n.nombre}</h3>
+              <p>{CATEGORIAS[n.categoria]}{n.parada && ` · parada ${n.parada.c.name} a ${Math.round(n.parada.d)} m`}</p>
+              {n.web && <a href={n.web} rel="sponsored noopener noreferrer" target="_blank">Visitar sitio</a>}
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {organicos.length > 0 ? (
+      <section aria-labelledby="todos">
+        <h2 id="todos">Todos los negocios</h2>
+        <div class="rejilla">
+          {organicos.map(ficha).map((n) => (
+            <article class="tarjeta">
+              <h3>{n.nombre}</h3>
+              <p>{CATEGORIAS[n.categoria]}{n.parada && ` · parada ${n.parada.c.name} a ${Math.round(n.parada.d)} m`}</p>
+              {n.web && <a href={n.web} rel="noopener noreferrer" target="_blank">Visitar sitio</a>}
+            </article>
+          ))}
+        </div>
+      </section>
+    ) : (
+      <section class="franja">
+        <div>
+          <h2>Estamos sumando los primeros negocios.</h2>
+          <p>Cada ficha se publica con autorización del negocio y datos confirmados. Si tienes un negocio en Oaxaca, podemos ayudarte a aparecer.</p>
+        </div>
+        <a class="boton boton--primario" href="/anunciate/">Quiero aparecer</a>
+      </section>
+    )}
+    <p class="aviso">El contenido patrocinado siempre se identifica como tal. El orden de los demás negocios es alfabético y no depende de pagos.</p>
+  </main>
+</Base>

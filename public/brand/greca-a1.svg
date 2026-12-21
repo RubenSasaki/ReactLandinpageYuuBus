@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144" fill="none" role="img" aria-labelledby="title desc">
+  <title>YuuGrecaA1 master medium</title>
+  <desc>Original YuuBus greca family A1 (Espiral escalonada). Form: master. Density: medium. Uses currentColor for fill. Built on shared YuuBus orthogonal modular grid.</desc>
+  <g fill="currentColor" data-family="YuuGrecaA1" data-form="master" data-weight="medium">
+    <rect x="0" y="0" width="144" height="16" />
+    <rect x="128" y="16" width="16" height="128" />
+    <rect x="32" y="32" width="80" height="16" />
+    <rect x="32" y="48" width="16" height="96" />
+    <rect x="96" y="48" width="16" height="64" />
+    <rect x="64" y="96" width="32" height="16" />
+    <rect x="48" y="128" width="80" height="16" />
+  </g>
+</svg>

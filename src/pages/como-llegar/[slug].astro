@@ -1,0 +1,75 @@
+---
+import Base from '../../layouts/Base.astro'
+import { titleCase } from '../../lib/catalog.mjs'
+import { CATEGORY_LABEL, PLACE_RADIUS_M } from '../../lib/network.mjs'
+import { getSiteData } from '../../lib/site-data.mjs'
+import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+
+export async function getStaticPaths() {
+  const { places } = await getSiteData()
+  return places.map((place) => ({ params: { slug: place.slug }, props: { place } }))
+}
+
+const { place } = Astro.props
+const { routesById } = await getSiteData()
+const path = `/como-llegar/${place.slug}/`
+const canonical = new URL(path, SITE_ORIGIN).href
+const routes = place.routeIds.map((id) => routesById.get(id)).filter(Boolean)
+const nearest = place.stops[0]
+const lat = place.lat.toFixed(6), lng = place.lng.toFixed(6)
+const category = CATEGORY_LABEL[place.category] ?? 'Lugar'
+const title = `Cómo llegar a ${place.name} en camión | YuuBus`
+const description = `Paradas registradas cerca de ${place.name} (${place.municipality ?? 'Oaxaca'}) y ${routes.length} rutas de transporte público que paran a menos de ${PLACE_RADIUS_M} m.`
+const structuredData = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Cómo llegar', item: `${SITE_ORIGIN}/como-llegar/` },
+    { '@type': 'ListItem', position: 3, name: place.name, item: canonical } ] },
+  { '@context': 'https://schema.org', '@type': 'Place', name: place.name, url: canonical,
+    geo: { '@type': 'GeoCoordinates', latitude: Number(lat), longitude: Number(lng) },
+    address: { '@type': 'PostalAddress', addressLocality: place.locality ?? place.municipality ?? 'Oaxaca de Juárez', addressRegion: 'Oaxaca', addressCountry: 'MX' } },
+]
+---
+<Base title={title} description={description} path={path} section="lugares" structuredData={structuredData}>
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/como-llegar/">Cómo llegar</a><span>/</span><span aria-current="page">{place.name}</span></nav>
+    <header class="detalle-cabeza">
+      <div class="chips"><span class="chip">{category}</span>{place.municipality && <span class="chip">{place.municipality}</span>}</div>
+      <h1>Cómo llegar a {place.name} en camión</h1>
+      <p class="intro">{`La parada registrada más cercana es ${nearest.name}, a unos ${nearest.distance} m (aprox. ${nearest.walkMin} min caminando). Cerca paran ${routes.length} rutas.`}</p>
+      <dl class="datos">
+        <div><dt>Parada más cercana</dt><dd>{nearest.hub ? <a href={`/paradas/${nearest.hub.slug}/`}>{nearest.name}</a> : nearest.name}</dd></div>
+        <div><dt>Rutas cerca</dt><dd>{routes.length}</dd></div>
+        <div><dt>Ubicación</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">Ver en el mapa</a></dd></div>
+      </dl>
+    </header>
+
+    <section class="bloque" aria-labelledby="paradas">
+      <h2 id="paradas">Paradas a menos de {PLACE_RADIUS_M} m</h2>
+      <ul class="lista-simple">
+        {place.stops.map((stop) => (
+          <li>
+            {stop.hub ? <a href={`/paradas/${stop.hub.slug}/`}>{stop.name}</a> : <strong>{stop.name}</strong>}
+            <span class="chips">{stop.routeIds.map((id) => routesById.get(id)).filter(Boolean).map((r) => <a class="chip-ruta" style={`--ruta:${r.color}`} href={`/rutas/${r.slug}/`}>{r.code}</a>)}</span>
+            <span class="derecha">{stop.distance} m · {stop.walkMin} min a pie aprox.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="bloque" aria-labelledby="rutas">
+      <h2 id="rutas">Rutas que paran cerca de {place.name}</h2>
+      <div class="rejilla">
+        {routes.map((r) => (
+          <article class="tarjeta tarjeta--ruta" style={`--ruta:${r.color}`}>
+            <span class="codigo">{r.code}</span>
+            <p>{titleCase(r.origin)} → {titleCase(r.destination)}</p>
+            <a class="cubre" href={`/rutas/${r.slug}/`}><span class="sr-only">Ver la ruta {r.code}</span></a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <p class="aviso">Distancias en línea recta desde las paradas registradas; el tiempo a pie es aproximado (80 m por minuto). Para elegir origen y transbordos usa «Planea tu viaje» en la app. Información comunitaria, no oficial.</p>
+  </main>
+</Base>

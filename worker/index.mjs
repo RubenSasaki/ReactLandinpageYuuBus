@@ -57,14 +57,37 @@ export const currentEvents = (events, now = new Date()) => events.filter((e) => 
 
 const getEvents = cached(loadEvents)
 
-// Rutas para enlazar desde un evento: archivo estático generado en el build, sin red externa.
-async function nearbyRoutes(env, request) {
+// Índices estáticos generados en el build (rutas y paradas principales): sin red externa
+// ni consultas extra a Supabase.
+async function staticIndex(env, request, file) {
   try {
-    const response = await env.ASSETS.fetch(new URL('/routes-index.json', request.url))
+    const response = await env.ASSETS.fetch(new URL(file, request.url))
     return response.ok ? await response.json() : []
   } catch {
     return []
   }
+}
+
+const STOP_RADIUS_M = 500
+export function distanceM(a, b) {
+  const rad = Math.PI / 180
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(x))
+}
+
+// Paradas principales a menos de 500 m del recinto, calculadas con las coordenadas del evento.
+export function nearbyStopsBlock(event, stops) {
+  if (!event.coordinates || !Array.isArray(stops)) return ''
+  const near = stops
+    .map((s) => ({ ...s, d: distanceM(event.coordinates, s) }))
+    .filter((s) => s.d <= STOP_RADIUS_M)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 5)
+  if (!near.length) return ''
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]))
+  const items = near.map((s) => `<li><a href="/paradas/${esc(s.slug)}/">${esc(s.title)}</a> · a ${Math.round(s.d)} m · ${esc(s.codes.join(', '))}</li>`).join('')
+  return `<section class="event-mobility" aria-labelledby="paradas-cerca"><div><p class="section-tag">PARADAS CERCA</p><h2 id="paradas-cerca">Paradas registradas a menos de ${STOP_RADIUS_M} m</h2><ul>${items}</ul><p><small>Distancia en línea recta desde la ubicación del evento. Confirma horarios y servicio antes de salir.</small></p></div></section>`
 }
 
 function respond(request, status, body, { type = 'text/html; charset=utf-8', cache = 'no-store', extra = {} } = {}) {
@@ -109,13 +132,13 @@ export async function handleEvents(request, env, { load = getEvents, clock = () 
     }
     const slug = path.replace(/^\/eventos\/?/, '').replace(/\/$/, '')
     if (!slug) return respond(request, 200, listing(events, ASSETS), { cache, extra })
-    const event = events.find((e) => e.slug === slug)
-    // Un evento terminado o retirado ya no existe: 410 indica a Google que lo quite.
-    if (!event) {
-      const known = snapshot.value.some((e) => e.slug === slug)
-      return respond(request, known ? 410 : 404, missing(ASSETS), { cache, extra })
-    }
-    return respond(request, 200, detail(event, await nearbyRoutes(env, request), ASSETS, now), { cache, extra })
+    // Un evento terminado que la agenda todavía publica se muestra como «Finalizado»
+    // (noindex). Uno que ya no está en la agenda no existe: 404.
+    const event = snapshot.value.find((e) => e.slug === slug)
+    if (!event) return respond(request, 404, missing(ASSETS), { cache, extra })
+    const [routes, stops] = await Promise.all([staticIndex(env, request, '/routes-index.json'), staticIndex(env, request, '/paradas-index.json')])
+    const html = detail(event, routes, ASSETS, now).replace(/<\/main>(?![\s\S]*<\/main>)/, `${nearbyStopsBlock(event, stops)}</main>`)
+    return respond(request, 200, html, { cache, extra })
   } catch {
     if (json) return respond(request, 503, JSON.stringify({ error: 'Agenda temporalmente no disponible' }), { type: 'application/json; charset=utf-8', extra: { 'Retry-After': '60' } })
     if (xml) return respond(request, 503, '', { type: 'application/xml; charset=utf-8', extra: { 'Retry-After': '60' } })

@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro'
+import { getSiteData } from '../../lib/site-data.mjs'
+import { CATEGORY_LABEL } from '../../lib/network.mjs'
+import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+import templo from '../../brand/home-stepped-temple-line.svg?raw'
+
+const { places } = await getSiteData()
+const order = ['cultura', 'mercado', 'zonaUrbana', 'institucion']
+const groups = order.map((key) => ({ key, label: CATEGORY_LABEL[key], places: places.filter((p) => p.category === key).sort((a, b) => a.name.localeCompare(b.name, 'es')) })).filter((g) => g.places.length)
+---
+<Base title="Cómo llegar en camión a lugares de Oaxaca | YuuBus" description={`Paradas y rutas de transporte público cerca de ${places.length} lugares de Oaxaca: mercados, museos, plazas e instituciones.`} path="/como-llegar/" section="lugares"
+  structuredData={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Cómo llegar', item: `${SITE_ORIGIN}/como-llegar/` } ] }}>
+  <main id="contenido" class="contenedor seccion">
+    <div class="cabeza-seccion">
+      <div>
+        <p class="etiqueta">Descubre y llega</p>
+        <h1>Cómo llegar en camión</h1>
+        <p class="intro">{places.length} lugares de Oaxaca con paradas registradas cerca y las rutas que paran ahí.</p>
+      </div>
+      <div class="monumento" aria-hidden="true" set:html={templo} />
+    </div>
+    <div class="filtro">
+      <label class="sr-only" for="buscar-lugar">Buscar lugar</label>
+      <input id="buscar-lugar" type="search" data-filtro-input placeholder="Mercado, museo, plaza: Abastos, Santo Domingo" autocomplete="off" />
+      <p aria-live="polite" data-filtro-count="lugares">{places.length} lugares</p>
+    </div>
+    {groups.map((g) => (
+      <section data-filtro-grupo style="margin-bottom:36px">
+        <h2>{g.label}</h2>
+        <div class="rejilla">
+          {g.places.map((p) => (
+            <article class="tarjeta" data-filtro-item={`${p.name} ${g.label} ${p.municipality ?? ''}`}>
+              <h3>{p.name}</h3>
+              <p>{p.routeIds.length} rutas cerca · parada a {p.stops[0].distance} m</p>
+              <a class="cubre" href={`/como-llegar/${p.slug}/`}><span class="sr-only">Cómo llegar a {p.name}</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+    <p data-filtro-vacio hidden>No tenemos ese lugar todavía.</p>
+  </main>
+  <script is:inline type="module" src="/js/filtro.js"></script>
+</Base>

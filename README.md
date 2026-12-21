@@ -2,13 +2,18 @@
 
 Sitio oficial de YuuBus. Astro genera el sitio estático desde el catálogo de rutas aprobado y Cloudflare lo sirve. Un Worker pequeño atiende solo la agenda de eventos.
 
-Estado: **base técnica** (rama `claude/astro-base`). La portada, Anúnciate y Colabora todavía son la web actual compilada (en `public/`). Se reemplazan en la etapa de diseño de +42.
+Estado: **C19 — web y SEO** (rama `claude/astro-base`). Portada, rutas, paradas, «cómo llegar», negocios, legales y 404 ya son Astro con el Sistema C de la app. Anúnciate, Colabora y las páginas de eventos conservan todavía el diseño anterior.
 
 ## Qué genera el build
 
 | URL | Origen | Notas |
 | --- | --- | --- |
-| `/rutas/` y `/rutas/ra-07/`… | Astro, desde el feed | Una página por ruta visible. Título con código, nombre y sistema. Mapa interactivo solo al tocar |
+| `/` | Astro | Portada: red de rutas dibujada con los recorridos reales, buscador, rutas, paradas, lugares, agenda y app |
+| `/rutas/` y `/rutas/rc01-dugue/`… | Astro, desde el feed | Una página por ruta visible: código y nombre, origen y destino, sentidos, paradas, mapa, rutas que comparten paradas, lugares cerca y fecha de actualización. Las URLs anteriores (`/rutas/rc-01/`) redirigen con 301 |
+| `/paradas/` y `/paradas/cuauhtemoc/`… | Astro, derivado del feed | Solo paradas donde coinciden 3 o más rutas (227). Rutas con sentido, lugares y paradas cercanas |
+| `/como-llegar/` y `/como-llegar/zocalo/`… | Astro, `places/lugares.geojson` | Solo lugares con una parada registrada a menos de 500 m (62 de 66) |
+| `/negocios/` | Astro, `src/data/negocios.json` | Estructura lista; sin fichas no se indexa. Patrocinados siempre etiquetados y con `rel="sponsored"` |
+| `/buscar.json`, `/paradas-index.json` | Astro | Índices ligeros para el buscador de la portada y para el Worker de eventos |
 | `/privacy/`, `/terminos/` | Astro | HTML estático. Texto vigente sin notas internas, hasta que se apruebe la versión 1.1 |
 | `/404.html` | Astro | Cloudflare la sirve con estado 404 para cualquier URL inexistente |
 | `/sitemap.xml` | Astro | Índice: `/sitemap-paginas.xml` (build) + `/sitemap-eventos.xml` (Worker) |
@@ -21,9 +26,9 @@ Estado: **base técnica** (rama `claude/astro-base`). La portada, Anúnciate y C
 
 ```bash
 npm ci
-npm test              # catálogo, Worker de eventos y mapa
+npm test              # catálogo, red de paradas, negocios, Worker de eventos y mapa (33 pruebas)
 npm run build         # descarga el feed y genera dist/
-npm run check:build   # revisa sitemap, títulos, canonical, notas internas, peso
+npm run check:build   # sitemap, títulos, canonical, enlaces internos, redirecciones, peso, notas internas
 npm run verify        # las tres cosas anteriores
 npm run deploy:dry    # empaqueta el Worker sin desplegar
 ```
@@ -53,9 +58,17 @@ Variables del Worker (públicas, en el panel de Cloudflare): `EVENTS_SUPABASE_UR
 5. Verificar y mantener el proyecto de Vercel sin borrar unos días, como vuelta atrás.
 6. Disparador de publicación: un *Deploy Hook* que llame el feed al aprobar una publicación (pendiente de autorizar y coordinar con PAPU PRO).
 
+## Reglas de contenido
+
+- Nada se inventa: rutas, paradas, lugares y eventos salen del feed editorial y de Supabase (`eventos_publicos`).
+- Horarios: el feed los marca como «referenciales, sujetos a validación en campo». No se publican.
+- Paradas: el feed identifica cada parada dentro de su ruta; `src/lib/network.mjs` las agrupa (mismo nombre a menos de 120 m o cualquier nombre a menos de 25 m). Cuando PAPU PRO publique identificadores permanentes, se usan esos.
+- Negocios: solo fichas autorizadas en `src/data/negocios.json`; nunca POI de Mapbox.
+
 ## Pendiente
 
-- Diseño de +42 (portada, rutas, legales) tras aprobar la maqueta.
+- Capturas reales de QA42: colocarlas en `public/capturas/qa42/` (webp, 360×780); la portada las muestra solas.
+- Rediseñar Anúnciate, Colabora y las páginas de eventos con el Sistema C.
 - Aviso de privacidad 1.1, términos 1.1 y `/eliminar-cuenta/` tras aprobación (borradores en Claude Docs).
 - Confirmar con el propietario si los nombres de sistema del feed (`citibus` → «CityBus») deben mostrarse como «BinniBus».
 - Consentimiento de cookies propio en las páginas estáticas (hoy solo lo tiene la portada; estas páginas no cargan herramientas de medición).

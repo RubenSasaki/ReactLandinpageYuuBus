@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro'
+import { getSiteData } from '../../lib/site-data.mjs'
+import { HUB_MIN_ROUTES } from '../../lib/network.mjs'
+import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+
+const { hubs, routesById } = await getSiteData()
+const codes = (hub) => hub.routes.map((r) => routesById.get(r.routeId)?.code).filter(Boolean)
+---
+<Base title="Paradas de camión en Oaxaca y qué rutas pasan | YuuBus" description={`${hubs.length} paradas de Oaxaca donde coinciden ${HUB_MIN_ROUTES} o más rutas de transporte público, con las rutas y el sentido de cada una.`} path="/paradas/" section="paradas"
+  structuredData={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Paradas', item: `${SITE_ORIGIN}/paradas/` } ] }}>
+  <main id="contenido" class="contenedor seccion">
+    <p class="etiqueta">Paradas</p>
+    <h1>¿Qué camión pasa por aquí?</h1>
+    <p class="intro">{hubs.length} paradas donde coinciden {HUB_MIN_ROUTES} o más rutas. Para cualquier otra parada, consulta la página de su ruta.</p>
+    <div class="filtro">
+      <label class="sr-only" for="buscar-parada">Buscar parada</label>
+      <input id="buscar-parada" type="search" data-filtro-input placeholder="Nombre de la parada o código de ruta: Cuauhtémoc, RC-01" autocomplete="off" />
+      <p aria-live="polite" data-filtro-count="paradas">{hubs.length} paradas</p>
+    </div>
+    <div class="rejilla">
+      {hubs.map((hub) => (
+        <article class="tarjeta" data-filtro-item={`${hub.title} ${codes(hub).join(' ')}`}>
+          <h3>{hub.title}</h3>
+          <p>{hub.routes.length} rutas: {codes(hub).join(', ')}</p>
+          <a class="cubre" href={`/paradas/${hub.slug}/`}><span class="sr-only">Ver la parada {hub.title}</span></a>
+        </article>
+      ))}
+    </div>
+    <p data-filtro-vacio hidden>No encontramos esa parada entre las principales. Búscala en la página de su <a href="/rutas/">ruta</a>.</p>
+  </main>
+  <script is:inline type="module" src="/js/filtro.js"></script>
+</Base>

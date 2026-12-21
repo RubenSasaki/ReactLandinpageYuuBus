@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 584 350" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Stepped temple — supplied architectural reference</title>
+  <desc>Symmetric frontal terraces, central stairway and upper temple, traced in proportion from the supplied line-art reference.</desc>
+  <!-- Each half shares the same geometry, mirrored around x=292. -->
+  <defs>
+    <g id="terraces">
+      <path d="M238 78V104M215 104V130M191 130V157M168 157V183M145 183V210M122 210V236M98 236V262M75 262V289M51 289V315H237.196"/>
+      <path d="M215 104H256.608"/>
+      <path d="M191 130H254.216"/>
+      <path d="M168 157H251.732"/>
+      <path d="M145 183H249.340"/>
+      <path d="M122 210H246.856"/>
+      <path d="M98 236H244.464"/>
+      <path d="M75 262H242.072"/>
+      <path d="M51 289H239.588"/>
+    </g>
+  </defs>
+  <use href="#terraces"/>
+  <use href="#terraces" transform="translate(584 0) scale(-1 1)"/>
+  <!-- Upper temple: shallow roof and lintel, then three openings. -->
+  <path d="M245 22H339Q344 22 344 26Q344 30 339 30H245Q240 30 240 26Q240 22 245 22Z"/>
+  <path d="M248 30V49M336 30V49"/>
+  <path d="M245 49H339Q344 49 344 53Q344 57 339 57H245Q240 57 240 53Q240 49 245 49Z"/>
+  <path d="M248 57V78M336 57V78M264 78V66H275V78M309 78V66H320V78M280 78V66H304V78"/>
+  <path d="M238 78H346"/>
+  <!-- Rails widen gently towards the viewer; treads meet their inner edges. -->
+  <path d="M259 78L236 328H348L325 78M270 78L249 328M314 78L335 328"/>
+  <path d="M268.908 91H315.092"/>
+  <path d="M267.816 104H316.184"/>
+  <path d="M266.724 117H317.276"/>
+  <path d="M265.632 130H318.368"/>
+  <path d="M264.540 143H319.460"/>
+  <path d="M263.448 156H320.552"/>
+  <path d="M262.356 169H321.644"/>
+  <path d="M261.264 182H322.736"/>
+  <path d="M260.172 195H323.828"/>
+  <path d="M259.080 208H324.920"/>
+  <path d="M257.988 221H326.012"/>
+  <path d="M256.896 234H327.104"/>
+  <path d="M255.804 247H328.196"/>
+  <path d="M254.712 260H329.288"/>
+  <path d="M253.620 273H330.380"/>
+  <path d="M252.528 286H331.472"/>
+  <path d="M251.436 299H332.564"/>
+  <path d="M250.344 312H333.656"/>
+</svg>

@@ -1,0 +1,28 @@
+---
+// Mapa de la red con los recorridos reales del feed (sin fondo de mapa ni red).
+// Se encuadra en la zona metropolitana (percentiles 3–97 de los puntos) para que
+// una ruta foránea larga no deje la ciudad diminuta; lo que sale del marco se recorta.
+interface Props { routes: any[]; label: string }
+const { routes, label } = Astro.props
+const all = routes.flatMap((r) => r.outboundPath)
+const q = (values: number[], p: number) => { const v = [...values].sort((a, b) => a - b); return v[Math.floor((v.length - 1) * p)] }
+const lats = all.map(([lat]) => lat), lngs = all.map(([, lng]) => lng)
+const minLat = q(lats, 0.03), maxLat = q(lats, 0.97), minLng = q(lngs, 0.03), maxLng = q(lngs, 0.97)
+const k = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180)
+const W = 640, H = 560, pad = 24
+const s = Math.min((W - pad * 2) / ((maxLng - minLng) * k), (H - pad * 2) / (maxLat - minLat))
+const ox = (W - (maxLng - minLng) * k * s) / 2, oy = (H - (maxLat - minLat) * s) / 2
+const pt = ([lat, lng]: number[]) => `${(ox + (lng - minLng) * k * s).toFixed(1)},${(oy + (maxLat - lat) * s).toFixed(1)}`
+const lines = routes.map((r) => {
+  const step = Math.max(1, Math.ceil(r.outboundPath.length / 160))
+  return { color: r.color, points: r.outboundPath.filter((_: unknown, i: number) => i % step === 0 || i === r.outboundPath.length - 1).map(pt).join(' ') }
+})
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+  <defs><clipPath id="red-marco"><rect width={W} height={H} rx="22" /></clipPath></defs>
+  <rect width={W} height={H} rx="22" fill="var(--cantera)" />
+  <g clip-path="url(#red-marco)">
+    {lines.map((l) => <polyline points={l.points} fill="none" stroke="var(--superficie)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />)}
+    {lines.map((l) => <polyline points={l.points} fill="none" stroke={l.color} stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />)}
+  </g>
+</svg>

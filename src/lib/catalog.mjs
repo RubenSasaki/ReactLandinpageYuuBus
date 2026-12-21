@@ -54,6 +54,25 @@ export function cleanName(route) {
   return name && name !== route.id ? name : null
 }
 
+// Slug con código y nombre, como en el brief C19: /rutas/rc01-dugue/.
+export function slugify(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '')
+}
+export function routeSlug(route) {
+  const name = cleanName(route)
+  const words = name ? slugify(name) : ''
+  return words ? `${route.id.toLowerCase()}-${words}` : route.id.toLowerCase()
+}
+
+// «2026-07-07-114» -> 2026-07-07. Sin fecha reconocible no se inventa una.
+export function versionDate(version) {
+  const match = typeof version === 'string' ? version.match(/^(\d{4}-\d{2}-\d{2})/) : null
+  if (!match) return null
+  const date = new Date(`${match[1]}T12:00:00Z`)
+  return Number.isNaN(date.getTime()) ? null : match[1]
+}
+
 export async function loadCatalog({ base = feedBase(), now = new Date(), read = readSource } = {}) {
   const index = await read(base, 'indice.json')
   if (!Array.isArray(index?.rutas) || !index.rutas.length || index.rutas.length > 300) {
@@ -73,14 +92,51 @@ export async function loadCatalog({ base = feedBase(), now = new Date(), read = 
   const routes = await mapWithConcurrency(visible, 6, async (entry) => {
     const document = await read(base, `${entry.id}.json`)
     const route = validateRouteDocument(document, entry)
-    return { ...route, system: systemLabel(document.tipo), code: displayCode(route.id) }
+    // route.slug (ra-07) queda como URL anterior para redirigir a la nueva.
+    return {
+      ...route,
+      legacySlug: route.slug,
+      slug: routeSlug(route),
+      system: systemLabel(document.tipo),
+      code: displayCode(route.id),
+      updated: versionDate(entry.version) ?? versionDate(index.generatedAt?.slice(0, 10)),
+    }
   })
   routes.sort((a, b) => a.id.localeCompare(b.id, 'es'))
+  const slugs = new Set(routes.map((r) => r.slug))
+  if (slugs.size !== routes.length) throw Error('Dos rutas producen la misma URL')
+  const places = await loadPlaces(base, read)
   return {
+    places,
     version: typeof index.version === 'string' ? index.version : null,
     generatedAt: typeof index.generatedAt === 'string' ? index.generatedAt : null,
     routes,
   }
+}
+
+// Lugares del feed (places/lugares.geojson, junto a rutas/). Si el archivo falta,
+// la web sigue con rutas y paradas; si existe y está mal formado, el build falla.
+async function loadPlaces(base, read) {
+  const placesBase = base.replace(/rutas\/?$/, 'places/')
+  let geo
+  try {
+    geo = await read(placesBase, 'lugares.geojson')
+  } catch (error) {
+    if (/HTTP 404|ENOENT/.test(String(error?.message ?? error))) return []
+    throw error
+  }
+  if (!Array.isArray(geo?.features)) throw Error('lugares.geojson inválido')
+  const ids = new Set()
+  return geo.features.filter((f) => f?.properties?.activo === true).map((f) => {
+    const p = f.properties
+    const [lng, lat] = f.geometry?.coordinates ?? []
+    if (typeof p.id !== 'string' || ids.has(p.id) || typeof p.nombre !== 'string' ||
+        !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      throw Error(`Lugar inválido: ${p?.id}`)
+    }
+    ids.add(p.id)
+    return { id: p.id, name: p.nombre.trim(), category: p.categoria, municipality: p.municipio, locality: p.localidad, lat, lng }
+  })
 }
 
 let cache
@@ -123,4 +179,22 @@ export function titleCase(text) {
     if (index > 0 && LOWER.has(word)) return word
     return word.charAt(0).toUpperCase() + word.slice(1)
   }).join('')
+}
+
+// Texto negro o blanco sobre el color de la ruta, el que dé más contraste.
+export function inkFor(hex) {
+  const value = /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#2D1B69'
+  const channel = (i) => {
+    const c = parseInt(value.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const lum = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+  return (1.05 / (lum + 0.05)) >= ((lum + 0.05) / 0.05) ? '#FFFFFF' : '#111827'
+}
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+export function humanDate(iso) {
+  if (!iso) return null
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${d} de ${MONTHS[m - 1]} de ${y}`
 }

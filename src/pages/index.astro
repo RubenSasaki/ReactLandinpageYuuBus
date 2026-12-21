@@ -1,0 +1,168 @@
+---
+import { readdirSync } from 'node:fs'
+import Base from '../layouts/Base.astro'
+import RouteNetwork from '../components/RouteNetwork.astro'
+import { getSiteData } from '../lib/site-data.mjs'
+import { routePreview, cleanName, titleCase } from '../lib/catalog.mjs'
+import { CATEGORY_LABEL } from '../lib/network.mjs'
+import { SITE_ORIGIN, PLAY_URL } from '../lib/chrome.mjs'
+import mitla from '../brand/home-mitla-line.svg?raw'
+import santoDomingo from '../brand/routes-santo-domingo-line.svg?raw'
+import templo from '../brand/home-stepped-temple-line.svg?raw'
+
+const site = await getSiteData()
+const { routes, hubs, places, routesById } = site
+const stops = routes.reduce((sum, r) => sum + r.stopCount, 0)
+const featured = routePreview(routes).map((p) => routesById.get(p.id))
+const topHubs = hubs.slice(0, 8)
+const topPlaces = ['cultura', 'mercado'].flatMap((c) => places.filter((p) => p.category === c)).sort((a, b) => b.routeIds.length - a.routeIds.length).slice(0, 6)
+
+// Capturas reales de la app: solo se muestran si existen en public/capturas/qa42/.
+let capturas = []
+try { capturas = readdirSync('public/capturas/qa42').filter((f) => /\.(webp|png|jpg|avif)$/.test(f)).sort().slice(0, 3) } catch { capturas = [] }
+
+const structuredData = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: 'YuuBus', inLanguage: 'es-MX', description: 'Rutas de transporte público, paradas, lugares y eventos de Oaxaca.' },
+  { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#montecode`, name: 'MonteCode', url: `${SITE_ORIGIN}/`, email: 'montealbancode@gmail.com', areaServed: { '@type': 'City', name: 'Oaxaca de Juárez' } },
+  { '@type': 'MobileApplication', '@id': `${SITE_ORIGIN}/#app`, name: 'YuuBus', alternateName: 'Yuu Bus: Rutas Oaxaca', operatingSystem: 'Android', applicationCategory: 'TravelApplication', offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN' }, downloadUrl: PLAY_URL, publisher: { '@id': `${SITE_ORIGIN}/#montecode` }, inLanguage: 'es-MX' },
+] }
+---
+<Base title="YuuBus · Rutas de camión, paradas y lugares de Oaxaca" description={`Consulta ${routes.length} rutas de transporte público de Oaxaca, sus ${stops.toLocaleString('es-MX')} paradas registradas, qué camión pasa por cada parada y cómo llegar a mercados, museos y eventos.`} path="/" section="inicio" structuredData={structuredData}>
+  <main id="contenido">
+    <section class="hero">
+      <div class="contenedor">
+        <div>
+          <p class="etiqueta">Oaxaca en transporte público</p>
+          <h1>Muévete y descubre <span>Oaxaca.</span></h1>
+          <p class="intro">Rutas, paradas y recorridos registrados en campo, para saber qué camión tomar y cómo llegar a mercados, museos, plazas y eventos.</p>
+          <div class="acciones">
+            <a class="boton boton--primario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar en Google Play</a>
+            <a class="boton boton--secundario" href="/rutas/">Ver las rutas</a>
+          </div>
+          <dl class="cifras">
+            <div><dt>rutas</dt><dd>{routes.length}</dd></div>
+            <div><dt>paradas registradas</dt><dd>{stops.toLocaleString('es-MX')}</dd></div>
+            <div><dt>lugares con cómo llegar</dt><dd>{places.length}</dd></div>
+          </dl>
+          <div class="qr" style="margin-top:20px"><img src="/qr-code.png" alt="Código QR para descargar YuuBus en Google Play" width="84" height="84" loading="lazy" /><span>Escanea para descargar<br />YuuBus para Android</span></div>
+        </div>
+        <figure class="hero-red">
+          <RouteNetwork routes={routes} label={`Recorridos de las ${routes.length} rutas registradas en YuuBus`} />
+          <figcaption>Las {routes.length} rutas de YuuBus con sus recorridos reales, en la zona metropolitana de Oaxaca.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="greca" aria-hidden="true"></div>
+
+    <section class="seccion">
+      <div class="contenedor">
+        <div class="buscador">
+          <h2>¿A dónde vas?</h2>
+          <label for="buscador">Busca una ruta, una parada o un lugar</label>
+          <input id="buscador" type="search" data-buscador placeholder="Ejemplo: Abastos, Cuauhtémoc, RC-01" autocomplete="off" />
+          <ul class="resultados" data-buscador-resultados aria-live="polite"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-rutas">
+      <div class="contenedor">
+        <div class="cabeza-seccion">
+          <div><p class="etiqueta">Rutas</p><h2 id="t-rutas">Conoce cada recorrido</h2><p class="intro">Origen, destino, sentidos y todas las paradas, con el mapa de cada ruta.</p></div>
+          <div class="monumento" aria-hidden="true" set:html={santoDomingo} />
+        </div>
+        <div class="rejilla">
+          {featured.map((r) => (
+            <article class="tarjeta tarjeta--ruta" style={`--ruta:${r.color}`}>
+              <span class="codigo">{r.code}</span>
+              <h3>{cleanName(r) ? titleCase(cleanName(r)) : `Ruta ${r.code}`}</h3>
+              <p>{titleCase(r.origin)} → {titleCase(r.destination)}</p>
+              <a class="cubre" href={`/rutas/${r.slug}/`}><span class="sr-only">Ver la ruta {r.code}</span></a>
+            </article>
+          ))}
+        </div>
+        <a class="mas" href="/rutas/">Ver las {routes.length} rutas →</a>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-paradas">
+      <div class="contenedor">
+        <p class="etiqueta">Paradas</p>
+        <h2 id="t-paradas">¿Qué camión pasa por aquí?</h2>
+        <p class="intro">Las paradas donde más rutas coinciden, para transbordar o elegir otra opción.</p>
+        <div class="rejilla rejilla--portada">
+          {topHubs.map((h) => (
+            <article class="tarjeta">
+              <h3>{h.title}</h3>
+              <p>{h.routes.length} rutas: {h.routes.map((r) => routesById.get(r.routeId)?.code).join(', ')}</p>
+              <a class="cubre" href={`/paradas/${h.slug}/`}><span class="sr-only">Ver la parada {h.title}</span></a>
+            </article>
+          ))}
+        </div>
+        <a class="mas" href="/paradas/">Ver las {hubs.length} paradas principales →</a>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-lugares">
+      <div class="contenedor">
+        <div class="cabeza-seccion">
+          <div><p class="etiqueta">Descubre</p><h2 id="t-lugares">Cómo llegar en camión</h2><p class="intro">Mercados, museos y plazas con la parada más cercana y las rutas que paran ahí.</p></div>
+          <div class="monumento" aria-hidden="true" set:html={templo} />
+        </div>
+        <div class="rejilla rejilla--portada">
+          {topPlaces.map((p) => (
+            <article class="tarjeta">
+              <span class="chip">{CATEGORY_LABEL[p.category]}</span>
+              <h3>{p.name}</h3>
+              <p>{p.routeIds.length} rutas cerca · parada a {p.stops[0].distance} m</p>
+              <a class="cubre" href={`/como-llegar/${p.slug}/`}><span class="sr-only">Cómo llegar a {p.name}</span></a>
+            </article>
+          ))}
+        </div>
+        <a class="mas" href="/como-llegar/">Ver los {places.length} lugares →</a>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-agenda">
+      <div class="contenedor">
+        <div class="cabeza-seccion">
+          <div><p class="etiqueta">Agenda</p><h2 id="t-agenda">Un plan para salir, una ruta para llegar</h2><p class="intro">Eventos vigentes de Oaxaca con las rutas registradas cerca del recinto.</p></div>
+          <div class="monumento" aria-hidden="true" set:html={mitla} />
+        </div>
+        <div class="rejilla" data-agenda><p>Consulta la <a href="/eventos/">agenda de eventos</a>.</p></div>
+        <a class="mas" href="/eventos/">Ver toda la agenda →</a>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-app">
+      <div class="contenedor">
+        <div class={capturas.length ? "app" : "app app--sin-capturas"}>
+          <div>
+            <p class="etiqueta">La app</p>
+            <h2 id="t-app">YuuBus en tu teléfono</h2>
+            <ul>
+              <li>Recorridos, sentidos y paradas de cada ruta en el mapa.</li>
+              <li>Paradas cercanas a tu ubicación y qué rutas pasan por cada una.</li>
+              <li>Consulta sin conexión de la información guardada.</li>
+              <li>Eventos culturales de Oaxaca y cómo llegar.</li>
+              <li>Rutas y paradas favoritas, y opciones de accesibilidad.</li>
+            </ul>
+            <a class="boton boton--primario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar para Android</a>
+          </div>
+          {capturas.length > 0 ? (
+            <div class="capturas">{capturas.map((f) => <img src={`/capturas/qa42/${f}`} alt="Captura de pantalla de YuuBus" width="360" height="780" loading="lazy" />)}</div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0">
+      <div class="contenedor franja">
+        <div><h2>¿Tienes un negocio en Oaxaca?</h2><p>Haz que más personas lo encuentren y sepan cómo llegar en transporte público.</p></div>
+        <a class="boton boton--secundario" href="/anunciate/">Conoce cómo aparecer</a>
+      </div>
+    </section>
+  </main>
+  <script is:inline type="module" src="/js/buscador.js"></script>
+  <script is:inline type="module" src="/js/agenda.js"></script>
+</Base>

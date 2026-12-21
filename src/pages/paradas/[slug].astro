@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro'
+import { titleCase } from '../../lib/catalog.mjs'
+import { nearbyPlaces, distanceM, CATEGORY_LABEL } from '../../lib/network.mjs'
+import { getSiteData } from '../../lib/site-data.mjs'
+import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+
+export async function getStaticPaths() {
+  const { hubs } = await getSiteData()
+  return hubs.map((hub) => ({ params: { slug: hub.slug }, props: { hub } }))
+}
+
+const { hub } = Astro.props
+const site = await getSiteData()
+const path = `/paradas/${hub.slug}/`
+const canonical = new URL(path, SITE_ORIGIN).href
+const routes = hub.routes.map((r) => ({ ...r, route: site.routesById.get(r.routeId) })).filter((r) => r.route)
+const sense = (r, dir) => dir === 'ida' ? `hacia ${titleCase(r.route.destination)}` : `hacia ${titleCase(r.route.origin)}`
+const places = nearbyPlaces(hub, site.places, 500, 6)
+const otherHubs = site.hubs.filter((h) => h !== hub).map((h) => ({ h, d: distanceM(hub, h) })).filter((x) => x.d < 600).sort((a, b) => a.d - b.d).slice(0, 5)
+const lat = hub.lat.toFixed(6), lng = hub.lng.toFixed(6)
+const title = `Parada ${hub.title}: ${routes.length} rutas de camión que pasan | YuuBus`
+const description = `Rutas de transporte público que pasan por la parada ${hub.title} en Oaxaca (${routes.map((r) => r.route.code).join(', ')}), con su sentido y lugares cercanos.`
+const structuredData = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Paradas', item: `${SITE_ORIGIN}/paradas/` },
+    { '@type': 'ListItem', position: 3, name: hub.title, item: canonical } ] },
+  { '@context': 'https://schema.org', '@type': 'BusStop', name: hub.title, url: canonical,
+    geo: { '@type': 'GeoCoordinates', latitude: Number(lat), longitude: Number(lng) },
+    address: { '@type': 'PostalAddress', addressRegion: 'Oaxaca', addressCountry: 'MX' } },
+]
+---
+<Base title={title} description={description} path={path} section="paradas" structuredData={structuredData}>
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/paradas/">Paradas</a><span>/</span><span aria-current="page">{hub.title}</span></nav>
+    <header class="detalle-cabeza">
+      <p class="etiqueta">Parada</p>
+      <h1>{hub.title}</h1>
+      <p class="intro">{`Por esta parada pasan ${routes.length} rutas registradas en YuuBus.`}{hub.landmark && ` Está cerca de ${hub.landmark.name}.`}</p>
+      <dl class="datos">
+        <div><dt>Rutas</dt><dd>{routes.length}</dd></div>
+        <div><dt>Ubicación</dt><dd>{lat}, {lng}</dd></div>
+        <div><dt>Mapa</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">Ver en el mapa</a></dd></div>
+      </dl>
+    </header>
+
+    <section class="bloque" aria-labelledby="rutas-aqui">
+      <h2 id="rutas-aqui">Rutas que pasan por {hub.title}</h2>
+      <ul class="lista-simple">
+        {routes.map((r) => (
+          <li style={`--ruta:${r.route.color}`}>
+            <span class="codigo">{r.route.code}</span>
+            <a href={`/rutas/${r.route.slug}/`}>{titleCase(r.route.origin)} → {titleCase(r.route.destination)}</a>
+            <span class="derecha">{r.dirs.map((d) => `${d === 'ida' ? 'Ida' : 'Regreso'} ${sense(r, d)}`).join(' · ')}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {places.length > 0 && (
+      <section class="bloque" aria-labelledby="cerca">
+        <h2 id="cerca">Lugares cerca</h2>
+        <ul class="lista-simple">
+          {places.map(({ place, distance }) => (
+            <li><a href={`/como-llegar/${place.slug}/`}>{place.name}</a><span class="chip">{CATEGORY_LABEL[place.category] ?? 'Lugar'}</span><span class="derecha">a {Math.round(distance)} m</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {otherHubs.length > 0 && (
+      <section class="bloque" aria-labelledby="otras">
+        <h2 id="otras">Otras paradas a menos de 600 m</h2>
+        <ul class="lista-simple">
+          {otherHubs.map(({ h, d }) => <li><a href={`/paradas/${h.slug}/`}>{h.title}</a><span class="derecha">{h.routes.length} rutas · a {Math.round(d)} m</span></li>)}
+        </ul>
+      </section>
+    )}
+
+    <p class="aviso">La ubicación es la de las paradas registradas en campo para cada ruta; en calles de doble sentido, la ida y el regreso pueden estar en aceras distintas. Información comunitaria, no oficial.</p>
+  </main>
+</Base>

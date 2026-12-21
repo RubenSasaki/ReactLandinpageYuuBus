@@ -1,74 +1,53 @@
 ---
 import Base from '../../layouts/Base.astro'
-import { getCatalog, cleanName, titleCase } from '../../lib/catalog.mjs'
+import { cleanName, titleCase } from '../../lib/catalog.mjs'
+import { getSiteData } from '../../lib/site-data.mjs'
 import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+import santoDomingo from '../../brand/routes-santo-domingo-line.svg?raw'
 
-const { routes } = await getCatalog()
-const groups = ['BinniBus', 'CityBus', null].map((system) => ({
-  system,
-  routes: routes.filter((route) => route.system === system),
-})).filter((group) => group.routes.length > 0)
-const searchText = (route) =>
-  [route.id, route.code, route.name, route.system ?? '', route.origin, route.destination].join(' ').toLocaleLowerCase('es-MX')
-const structuredData = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: 'YuuBus', inLanguage: 'es-MX' },
-    { '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: 'Rutas', item: `${SITE_ORIGIN}/rutas/` },
-    ] },
-    { '@type': 'ItemList', name: 'Rutas de transporte público registradas en YuuBus', numberOfItems: routes.length,
-      itemListElement: routes.map((route, index) => ({ '@type': 'ListItem', position: index + 1, url: `${SITE_ORIGIN}/rutas/${route.slug}/`, name: `Ruta ${route.code}` })) },
-  ],
-}
+const { routes } = await getSiteData()
+const groups = ['BinniBus', 'CityBus', null].map((system) => ({ system, routes: routes.filter((r) => r.system === system) })).filter((g) => g.routes.length)
+const search = (r) => [r.id, r.code, r.name, r.system ?? '', r.origin, r.destination].join(' ')
+const structuredData = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: 'Rutas', item: `${SITE_ORIGIN}/rutas/` } ] },
+  { '@type': 'ItemList', name: 'Rutas de transporte público registradas en YuuBus', numberOfItems: routes.length,
+    itemListElement: routes.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_ORIGIN}/rutas/${r.slug}/`, name: `Ruta ${r.code}` })) },
+] }
 ---
-<Base
-  title="Rutas de camión en Oaxaca: BinniBus, CityBus y más | YuuBus"
-  description={`Consulta las ${routes.length} rutas de transporte público registradas en YuuBus para Oaxaca: recorridos, paradas de ida y regreso y mapa de cada ruta.`}
-  path="/rutas/"
-  pageKind="routes"
-  structuredData={structuredData}
->
-  <main id="contenido" class="routes-page">
-    <section class="routes-page-hero">
-      <p class="section-tag">RED YUUBUS</p>
-      <h1>Rutas de transporte público en Oaxaca</h1>
-      <p>{routes.length} rutas con su recorrido y paradas registradas en campo. Información comunitaria, no oficial.</p>
-    </section>
-    <section class="routes-directory" aria-labelledby="routes-list-title">
-      <div class="routes-search">
-        <label for="route-search">Buscar por código, nombre, origen o destino</label>
-        <input id="route-search" type="search" placeholder="Ejemplo: RA-07, Uxacha o Plaza del Valle" autocomplete="off" />
-        <p id="route-results" aria-live="polite">{routes.length} rutas disponibles</p>
+<Base title="Rutas de camión en Oaxaca: recorridos y paradas | YuuBus" description={`Las ${routes.length} rutas de transporte público registradas en YuuBus para Oaxaca: recorrido, sentidos y paradas de cada una.`} path="/rutas/" section="rutas" structuredData={structuredData}>
+  <main id="contenido" class="contenedor seccion">
+    <div class="cabeza-seccion">
+      <div>
+        <p class="etiqueta">Red YuuBus</p>
+        <h1>Rutas de transporte público en Oaxaca</h1>
+        <p class="intro">{routes.length} rutas con su recorrido y paradas registradas en campo. Información comunitaria, no oficial.</p>
       </div>
-      <h2 class="sr-only" id="routes-list-title">Listado de rutas activas</h2>
-      {groups.map((group) => (
-        <section class="routes-system" aria-label={group.system ?? 'Otras rutas'}>
-          <h3 class="routes-system-title" data-routes-group>{group.system ? `Rutas ${group.system}` : 'Otras rutas'}</h3>
-          <div class="web-routes-grid">
-            {group.routes.map((route) => (
-              <article class="web-route-card" data-route-card data-search={searchText(route)} style={`--route-color:${route.color}`}>
-                <div class="web-route-card-top">
-                  <span class="web-route-code">{route.code}</span>
-                  {route.system && <span class="web-route-status">{route.system}</span>}
-                </div>
-                <h2>{cleanName(route) ? titleCase(cleanName(route)) : `Ruta ${route.code}`}</h2>
-                <p class="web-route-journey">{titleCase(route.origin)} <span aria-hidden="true">→</span> {titleCase(route.destination)}</p>
-                <p>{route.stopCount} paradas registradas</p>
-                <a href={`/rutas/${route.slug}/`}>Ver recorrido de la ruta {route.code} <span aria-hidden="true">→</span></a>
-              </article>
-            ))}
-          </div>
-        </section>
-      ))}
-      <p class="routes-empty" data-routes-empty hidden>No encontramos una ruta con ese término.</p>
-    </section>
+      <div class="monumento" aria-hidden="true" set:html={santoDomingo} />
+    </div>
+    <div class="filtro">
+      <label class="sr-only" for="buscar-ruta">Buscar ruta</label>
+      <input id="buscar-ruta" type="search" data-filtro-input placeholder="Código, nombre, origen o destino: RA-07, Uxacha, Plaza del Valle" autocomplete="off" />
+      <p aria-live="polite" data-filtro-count="rutas">{routes.length} rutas</p>
+    </div>
+    {groups.map((group) => (
+      <section data-filtro-grupo aria-label={group.system ? `Rutas ${group.system}` : 'Otras rutas'} style="margin-bottom:36px">
+        <h2>{group.system ? `Rutas ${group.system}` : 'Otras rutas'}</h2>
+        <div class="rejilla">
+          {group.routes.map((r) => (
+            <article class="tarjeta tarjeta--ruta" style={`--ruta:${r.color}`} data-filtro-item={search(r)}>
+              <span class="codigo">{r.code}</span>
+              <h3>{cleanName(r) ? titleCase(cleanName(r)) : `Ruta ${r.code}`}</h3>
+              <p>{titleCase(r.origin)} → {titleCase(r.destination)}</p>
+              <p>{r.stopCount} paradas</p>
+              <a class="cubre" href={`/rutas/${r.slug}/`}><span class="sr-only">Ver la ruta {r.code}</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+    <p data-filtro-vacio hidden>No encontramos una ruta con ese término. Prueba con el nombre de una parada en <a href="/paradas/">Paradas</a>.</p>
   </main>
-  <script is:inline type="module" src="/routes-filter.js"></script>
+  <script is:inline type="module" src="/js/filtro.js"></script>
 </Base>
-
-<style is:global>
-  .routes-system + .routes-system { margin-top: 36px; }
-  .routes-system-title { color: #2D1B69; font: 700 20px/1.3 Inter, sans-serif; margin: 28px 0 14px; }
-</style>

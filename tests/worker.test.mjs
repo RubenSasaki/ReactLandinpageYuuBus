@@ -6,11 +6,13 @@ const now = new Date('2026-12-18T18:00:00Z')
 const event = (extra = {}) => ({
   id: 'fixture-1', slug: 'feria-prueba-2026-12-18-fixture-1', title: 'Feria de prueba', venue: 'Zócalo', description: 'Solo prueba',
   start: '2026-12-18T16:00:00Z', end: '2026-12-19T02:00:00Z', startDate: '2026-12-18', endDate: '2026-12-18',
-  category: 'Ferias', routes: ['RA07'], image: null, imageAlt: 'x', coordinates: null, free: true, price: null,
+  category: 'Ferias', routes: ['RA07'], image: null, imageAlt: 'x', coordinates: { lat: 17.0606, lng: -96.7254 }, free: true, price: null,
   audience: null, adultOnly: null, address: null, municipality: null, source: null, ...extra,
 })
 const finished = event({ id: 'old', slug: 'evento-viejo-2026-12-01-old', start: '2026-12-01T16:00:00Z', end: '2026-12-01T20:00:00Z', startDate: '2026-12-01', endDate: '2026-12-01' })
-const env = { ASSETS: { fetch: async () => Response.json([{ id: 'RA07', slug: 'ra-07', color: '#123456', origin: 'A', destination: 'B' }]) } }
+const env = { ASSETS: { fetch: async (url) => new URL(url).pathname === '/paradas-index.json'
+  ? Response.json([{ slug: 'cuauhtemoc', title: 'Cuauhtémoc', lat: 17.0601, lng: -96.7251, codes: ['RC-01', 'RT-01'] }, { slug: 'lejos', title: 'Lejos', lat: 17.2, lng: -96.9, codes: ['RA-02'] }])
+  : Response.json([{ id: 'RA07', slug: 'ra07-uxacha', color: '#123456', origin: 'A', destination: 'B' }]) } }
 const ok = async () => ({ value: [event(), finished], fetchedAt: now.getTime(), stale: false })
 const call = (path, opts = {}) => handleEvents(new Request(`https://www.yuubus.com${path}`, opts), env, { load: ok, clock: () => now })
 
@@ -21,11 +23,19 @@ test('agenda y detalle se sirven con caché corta', async () => {
   assert.match(list.headers.get('Cache-Control'), /s-maxage=\d+/)
   const detail = await call('/eventos/feria-prueba-2026-12-18-fixture-1/')
   assert.equal(detail.status, 200)
-  assert.match(await detail.text(), /\/rutas\/ra-07\//)
+  const html = await detail.text()
+  assert.match(html, /\/rutas\/ra07-uxacha\//)
+  assert.match(html, /\/paradas\/cuauhtemoc\//, 'muestra paradas principales cercanas al recinto')
+  assert.doesNotMatch(html, /\/paradas\/lejos\//)
+  assert.doesNotMatch(html, /App Store/)
 })
 
-test('evento terminado responde 410 y uno inexistente 404', async () => {
-  assert.equal((await call('/eventos/evento-viejo-2026-12-01-old/')).status, 410)
+test('evento terminado se muestra «Finalizado» sin indexar; uno inexistente da 404', async () => {
+  const old = await call('/eventos/evento-viejo-2026-12-01-old/')
+  assert.equal(old.status, 200)
+  const html = await old.text()
+  assert.match(html, /Finalizado/)
+  assert.match(html, /<meta name="robots" content="noindex, follow">/)
   assert.equal((await call('/eventos/no-existe/')).status, 404)
 })
 

@@ -5,45 +5,20 @@ import { jsonLd, PLAY_URL } from '../lib/chrome.mjs'
 
 interface Props { route: any }
 const { route } = Astro.props
-const mapData = {
-  code: route.code,
-  origin: route.origin,
-  destination: route.destination,
-  color: route.color,
-  path: route.path,
-  stops: route.stops,
-}
+const mapData = { code: route.code, color: route.color, path: route.path, stops: route.stops }
 ---
 <div class="route-map-block" data-route-map>
-  <div class="route-map-stage" data-route-map-stage>
+  <div class="mapa-escena route-map-stage" data-route-map-stage>
     <div class="route-map-fallback"><RouteDiagram route={route} /></div>
-    <div class="route-map-interactive" data-route-map-canvas aria-label={`Mapa interactivo de la ruta ${route.code}`}></div>
+    <div class="route-map-interactive" data-route-map-canvas></div>
   </div>
   <div class="route-map-actions">
-    <button type="button" class="route-map-open" data-route-map-open>Ver en mapa interactivo</button>
-    <a class="route-map-app" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Abrir en la app</a>
+    <button type="button" class="boton boton--primario" data-route-map-open>Ver en mapa interactivo</button>
+    <a class="boton boton--secundario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Abrir en la app</a>
   </div>
-  <p class="route-map-status" data-route-map-status aria-live="polite">Vista esquemática del recorrido.</p>
+  <p class="route-map-status" data-route-map-status aria-live="polite">Vista esquemática: la línea continua es la ida y la punteada, el regreso.</p>
 </div>
 <script type="application/json" data-route-map-data set:html={jsonLd(mapData)} />
-
-<style is:global>
-  .route-map-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-  .route-map-open, .route-map-app {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-    padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;
-    text-decoration: none;
-  }
-  .route-map-open { background: var(--route-color, #2D1B69); color: #fff; border: 0; }
-  .route-map-app { background: transparent; color: #2D1B69; border: 1.5px solid currentColor; }
-  .route-map-open:focus-visible, .route-map-app:focus-visible { outline: 3px solid #F56A16; outline-offset: 2px; }
-  .route-map-open[disabled] { opacity: .6; cursor: progress; }
-  .route-map-status { margin: 10px 0 0; font-size: .92rem; color: #5b5470; }
-  .route-map-block { margin-top: 24px; }
-  .route-map-block .route-map-svg { margin-top: 0; }
-  .route-map-block .route-map-stage:not(.is-map-ready) { min-height: 0; }
-  .route-map-block.is-map-ready .route-map-open { display: none; }
-</style>
 
 <script>
   import { mountRouteMap } from '../scripts/route-map.ts'

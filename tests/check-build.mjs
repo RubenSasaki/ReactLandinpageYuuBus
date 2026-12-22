@@ -129,6 +129,18 @@ for (const url of locs) if (!url.startsWith('/eventos/')) check(indexables.has(u
 const notFound = await readFile(path.join(DIST, '404.html'), 'utf8')
 check(notFound.includes('noindex'), 'La página 404 debe llevar noindex')
 
+// 4c. Piloto de eventos: cada parada indicada existe y tiene ancla en su página de ruta.
+{
+  const guia = JSON.parse(await readFile(path.join(DIST, 'eventos-guia.json'), 'utf8'))
+  for (const [id, p] of Object.entries(guia.piloto)) {
+    for (const parada of p.paradas) {
+      const ruta = guia.rutas.find((r) => r.paradas.some(([pid]) => pid === parada.id))
+      check(ruta, `Piloto ${id}: parada ${parada.id} fuera del catálogo`)
+      if (ruta) check((await readFile(path.join(DIST, 'rutas', ruta.slug, 'index.html'), 'utf8')).includes(`id="${parada.id}"`), `Sin ancla ${parada.id} en /rutas/${ruta.slug}/`)
+    }
+  }
+}
+
 // 4b. Nunca se publican muestras de revisión local.
 check(!files.some((f) => /\/_muestra\//.test(f)), 'Hay páginas de muestra en dist/')
 

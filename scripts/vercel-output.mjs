@@ -19,6 +19,7 @@ await mkdir(fn, { recursive: true })
 await build({ entryPoints: ['worker/vercel-node.mjs'], bundle: true, platform: 'node', format: 'esm', target: 'node22', outfile: `${fn}/index.mjs`, logLevel: 'warning' })
 await copyFile('dist/routes-index.json', `${fn}/routes-index.json`)
 await copyFile('dist/paradas-index.json', `${fn}/paradas-index.json`)
+await copyFile('dist/eventos-guia.json', `${fn}/eventos-guia.json`)
 await writeFile(`${fn}/.vc-config.json`, JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 30 }))
 
 // Cabeceras: formato de Cloudflare (_headers) traducido a rutas de Vercel.
@@ -45,7 +46,7 @@ const config = {
     ...headerRoutes,
     { src: '^/negocios/rancho-mijangos-preview(?:/.*)?$', headers: { 'X-Robots-Tag': 'noindex, nofollow' }, continue: true },
     ...unique,
-    { src: '^/(eventos(?:/.*)?|events-preview\\.json|sitemap-eventos\\.xml)$', dest: '/api/eventos?path=$1' },
+    { src: '^/(eventos(?:/.*)?|events-preview\\.json|eventos-cerca\\.json|sitemap-eventos\\.xml)$', dest: '/api/eventos?path=$1' },
     // Barra final en páginas (como Cloudflare force-trailing-slash); no toca archivos ni /api.
     { src: '^/(?!api/)((?:[^/]+/)*[^/.]+)$', status: 308, headers: { Location: '/$1/' } },
     { handle: 'filesystem' },

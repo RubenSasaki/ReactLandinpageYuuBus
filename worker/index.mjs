@@ -4,6 +4,7 @@
 import { normalizeEvents, eventState } from './event-contract.mjs'
 import { listing, detail, missing, unavailable } from './event-render.mjs'
 import { indexacion } from './event-policy.mjs'
+import { eventosCerca } from './event-piloto.mjs'
 import { urlset } from '../src/lib/sitemap.mjs'
 
 const FRESH_MS = 60_000
@@ -67,12 +68,12 @@ const getEvents = cached(loadEvents)
 
 // Índices estáticos generados en el build (rutas y paradas principales): sin red externa
 // ni consultas extra a Supabase.
-async function staticIndex(env, request, file) {
+async function staticIndex(env, request, file, vacio = []) {
   try {
     const response = await env.ASSETS.fetch(new URL(file, request.url))
-    return response.ok ? await response.json() : []
+    return response.ok ? await response.json() : vacio
   } catch {
-    return []
+    return vacio
   }
 }
 
@@ -95,7 +96,7 @@ export function nearbyStopsBlock(event, stops) {
   if (!near.length) return ''
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]))
   const items = near.map((s) => `<li><a href="/paradas/${esc(s.slug)}/">${esc(s.title)}</a><span class="derecha">${Math.round(s.d)} m · ${esc(s.codes.join(', '))}</span></li>`).join('')
-  return `<section class="bloque" aria-labelledby="paradas-cerca"><h2 id="paradas-cerca">Paradas registradas a menos de ${STOP_RADIUS_M} m</h2><ul class="lista-simple">${items}</ul><p class="aviso">Distancia en línea recta desde la ubicación del evento. Confirma horarios y servicio antes de salir.</p></section>`
+  return `<section class="bloque" aria-labelledby="paradas-cerca"><h2 id="paradas-cerca">Paradas principales a menos de ${STOP_RADIUS_M} m</h2><ul class="lista-simple">${items}</ul><p class="aviso">Distancia en línea recta desde la ubicación del evento. Confirma horarios y servicio antes de salir.</p></section>`
 }
 
 function respond(request, status, body, { type = 'text/html; charset=utf-8', cache = 'no-store', extra = {} } = {}) {
@@ -134,6 +135,11 @@ export async function handleEvents(request, env, { load = getEvents, clock = () 
       const preview = events.slice(0, 3).map(({ id, slug, title, venue, image, imageAlt, startDate }) => ({ id, slug, title, venue, image, imageAlt, startDate }))
       return respond(request, 200, JSON.stringify({ fetchedAt: new Date(snapshot.fetchedAt).toISOString(), events: preview }), { type: 'application/json; charset=utf-8', cache, extra })
     }
+    // Guía para fichas piloto: lugares, rutas y paradas registradas, textos de búsqueda.
+    const guia = await staticIndex(env, request, '/eventos-guia.json', null)
+    if (path === '/eventos-cerca.json') {
+      return respond(request, 200, JSON.stringify({ eventos: eventosCerca(events, guia, now) }), { type: 'application/json; charset=utf-8', cache, extra })
+    }
     // Vigentes y finalizados con valor histórico (ver event-policy.mjs).
     const indexables = snapshot.value.filter((e) => indexacion(e, now).indexar)
     const historicos = indexables.filter((e) => indexacion(e, now).motivo === 'historico').reverse().slice(0, 6)
@@ -143,13 +149,13 @@ export async function handleEvents(request, env, { load = getEvents, clock = () 
       return respond(request, 200, body, { type: 'application/xml; charset=utf-8', cache, extra })
     }
     const slug = path.replace(/^\/eventos\/?/, '').replace(/\/$/, '')
-    if (!slug) return respond(request, 200, listing(events, historicos), { cache, extra })
+    if (!slug) return respond(request, 200, listing(events, historicos, guia, now), { cache, extra })
     // Un evento terminado que la agenda todavía publica se muestra como «Finalizado»;
     // se indexa o no según event-policy.mjs. Uno que ya no está en la agenda: 404.
     const event = snapshot.value.find((e) => e.slug === slug)
     if (!event) return respond(request, 404, missing(), { cache, extra })
     const [routes, stops] = await Promise.all([staticIndex(env, request, '/routes-index.json'), staticIndex(env, request, '/paradas-index.json')])
-    const html = detail(event, routes, now, nearbyStopsBlock(event, stops))
+    const html = detail(event, routes, now, nearbyStopsBlock(event, stops), guia)
     return respond(request, 200, html, { cache, extra })
   } catch {
     if (json) return respond(request, 503, JSON.stringify({ error: 'Agenda temporalmente no disponible' }), { type: 'application/json; charset=utf-8', extra: { 'Retry-After': '60' } })
@@ -159,7 +165,7 @@ export async function handleEvents(request, env, { load = getEvents, clock = () 
 }
 
 export function isEventPath(pathname) {
-  return /^\/eventos(?:\/|$)/.test(pathname) || pathname === '/events-preview.json' || pathname === '/sitemap-eventos.xml'
+  return /^\/eventos(?:\/|$)/.test(pathname) || ['/events-preview.json', '/eventos-cerca.json', '/sitemap-eventos.xml'].includes(pathname)
 }
 
 // Preview privado (wrangler.preview.jsonc): contraseña y noindex en todo. Si falta la

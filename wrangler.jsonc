@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "force-trailing-slash",
-    "run_worker_first": ["/eventos", "/eventos/*", "/events-preview.json", "/sitemap-eventos.xml"]
+    "run_worker_first": ["/eventos", "/eventos/*", "/events-preview.json", "/eventos-cerca.json", "/sitemap-eventos.xml"]
   },
   // EVENTS_SUPABASE_URL y EVENTS_SUPABASE_PUBLISHABLE_KEY se guardan con `wrangler secret put`.
   // No van en "vars": un deploy reemplazaría con vacío lo configurado en el panel.

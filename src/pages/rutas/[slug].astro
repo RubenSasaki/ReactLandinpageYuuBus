@@ -78,7 +78,7 @@ const structuredData = [
             <h3>Ida <small>{origin} → {destination}</small></h3>
             <ol class="paradas">
               {outbound.map((stop) => { const hub = site.hubByStop.get(stop.id); return (
-                <li>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
+                <li id={stop.id}>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
               ) })}
             </ol>
           </section>
@@ -88,7 +88,7 @@ const structuredData = [
             <h3>Regreso <small>{destination} → {origin}</small></h3>
             <ol class="paradas">
               {returning.map((stop) => { const hub = site.hubByStop.get(stop.id); return (
-                <li>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
+                <li id={stop.id}>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
               ) })}
             </ol>
           </section>

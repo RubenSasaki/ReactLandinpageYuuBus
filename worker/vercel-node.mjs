@@ -10,7 +10,7 @@ const here = (file) => new URL(file, import.meta.url)
 const assets = {
   async fetch(url) {
     const name = new URL(url).pathname
-    if (!['/routes-index.json', '/paradas-index.json'].includes(name)) return new Response('', { status: 404 })
+    if (!['/routes-index.json', '/paradas-index.json', '/eventos-guia.json'].includes(name)) return new Response('', { status: 404 })
     return new Response(await readFile(here(`.${name}`)), { headers: { 'Content-Type': 'application/json' } })
   },
 }

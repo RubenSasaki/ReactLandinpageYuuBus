@@ -96,7 +96,13 @@ const structuredData = [
       </div>
     </section>
 
+
+    <section class="bloque" data-eventos-cerca data-lat={lat} data-lng={lng} data-radio="500" aria-labelledby="t-eventos-cerca" hidden>
+      <h2 id="t-eventos-cerca">Eventos cerca de este lugar</h2>
+      <ul class="lista-simple"></ul>
+    </section>
     <p class="aviso">Distancias en línea recta desde las paradas registradas; el tiempo a pie es aproximado (80 m por minuto). Para elegir origen y transbordos usa «Planea tu viaje» en la app. Información comunitaria, no oficial.</p>
   </main>
   )}
+  <script is:inline type="module" src="/js/eventos-cerca.js"></script>
 </Base>

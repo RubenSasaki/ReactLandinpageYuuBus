@@ -78,6 +78,12 @@ const structuredData = [
       </section>
     )}
 
+
+    <section class="bloque" data-eventos-cerca data-lat={lat} data-lng={lng} data-radio="500" aria-labelledby="t-eventos-cerca" hidden>
+      <h2 id="t-eventos-cerca">Eventos cerca de esta parada</h2>
+      <ul class="lista-simple"></ul>
+    </section>
     <p class="aviso">La ubicación es la de las paradas registradas en campo para cada ruta; en calles de doble sentido, la ida y el regreso pueden estar en aceras distintas. Información comunitaria, no oficial.</p>
   </main>
+  <script is:inline type="module" src="/js/eventos-cerca.js"></script>
 </Base>

@@ -94,6 +94,19 @@ Revisión física sugerida en cada teléfono: portada en claro y oscuro, `/rutas
 5. Verificar y mantener el proyecto de Vercel sin borrar unos días, como vuelta atrás.
 6. Disparador de publicación: un *Deploy Hook* que llame el feed al aprobar una publicación (pendiente de autorizar y coordinar con PAPU PRO).
 
+## Piloto de fichas de evento (C19)
+
+Tres eventos en `src/data/eventos-piloto.json` (clave: id de Supabase): Festival Navideño de Parque Primavera, Noche de Rábanos 2026 y Feria de la Empanada de San Antonino. Solo esas fichas usan `worker/event-piloto.mjs`; el resto de la agenda no cambia.
+
+- Título y descripción de búsqueda propios (≤ 65 y 100–160 caracteres; la prueba lo exige).
+- Arriba, la vigencia: «Hasta el 6 de enero» en eventos de varios días ya iniciados; cuándo, dónde y acceso en tres renglones. Los horarios sin confirmar se dicen así.
+- Evento → guía del lugar (`/como-llegar/…` a menos de 300 m) → ruta con parada registrada (`/rutas/<ruta>/#<ID>`; IDs del catálogo tal cual). «Parada registrada» no es «servicio confirmado», y la ficha lo dice. Sin parada a menos de 500 m, lo dice y no muestra rutas.
+- Guías de lugar y paradas principales → eventos cercanos del piloto (`/eventos-cerca.json`, `public/js/eventos-cerca.js`).
+- `og:image`: copia ligera de la portada (900 px, ≤ 250 KB, `/og/eventos/<id>.jpg`) generada en el build; WhatsApp no muestra vistas previas con imágenes pesadas. Si el build no puede descargar la portada, usa la original.
+- Schema `Event` con fechas en hora de Oaxaca (`-06:00`); nombre, lugar, fechas y URL concuerdan con lo visible.
+
+Adoptarlo en toda la agenda = quitar la condición `guia.piloto[e.id]` y generar título y descripción por plantilla para el resto.
+
 ## Límites del plan gratuito de Cloudflare y costo de la agenda
 
 Fuente: documentación de Cloudflare Workers (límites, precios y facturación de recursos estáticos), consultada el 21 dic 2026.

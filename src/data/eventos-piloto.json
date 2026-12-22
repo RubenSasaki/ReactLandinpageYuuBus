@@ -1,0 +1,35 @@
+{
+  "_nota": "Piloto C19 de fichas de evento. Clave: id del evento en Supabase (no cambia). titulo y descripcion son para Google y para compartir; horario resume lo que dice la ficha de YuuBus. paradas: identificadores del catálogo tal cual, con una etiqueta corta opcional. portada: la misma portada publicada en la agenda de YuuBus; el build genera una copia ligera para compartir (WhatsApp no muestra vistas previas con imágenes pesadas).",
+  "eventos": {
+    "27905406-d895-4f11-969c-0b00fdf5ebe0": {
+      "titulo": "Festival Navideño 2026 en Parque Primavera, Oaxaca",
+      "descripcion": "Pista de hielo, juegos, espectáculos gratis y comida local a la orilla del río Atoyac. Hasta el 6 de enero; horario del 24 y 25 de diciembre sin confirmar.",
+      "horario": "De 12:00 a 22:00, según el aviso del DIF del 8 de diciembre. El 24 y el 25 de diciembre: sin confirmar.",
+      "paradas": [
+        {
+          "id": "RA18_IDA_26",
+          "etiqueta": "Acceso Sur"
+        },
+        {
+          "id": "RA18_REG_13",
+          "etiqueta": "Acceso Sur"
+        }
+      ],
+      "portada": "https://zghwxtowxwdenusyvkaj.supabase.co/storage/v1/object/public/event-media/events/27905406-d895-4f11-969c-0b00fdf5ebe0/ac8b104a-ec6c-4927-b9e3-7684b3739152.jpg"
+    },
+    "cb16bce0-572a-401f-8f2c-5dce7e1622c5": {
+      "titulo": "Noche de Rábanos 2026 en el Zócalo de Oaxaca",
+      "descripcion": "Figuras de rábano, flor inmortal y totomoxtle en el Centro. Miércoles 23 de diciembre desde las 15:00; premiación a las 19:00, sin hora de cierre anunciada.",
+      "horario": "Exhibición desde las 15:00; premiación a las 19:00. No se ha anunciado hora de cierre.",
+      "paradas": [],
+      "portada": "https://zghwxtowxwdenusyvkaj.supabase.co/storage/v1/object/public/event-media/events/cb16bce0-572a-401f-8f2c-5dce7e1622c5/55b6cf6d-e005-45ba-afc6-492cd8fa45aa.jpg"
+    },
+    "62d97e64-d561-412d-93ca-695f042518e2": {
+      "titulo": "Feria de la Empanada de Amarillo 2026 en San Antonino",
+      "descripcion": "Empanadas de espesado de amarillo, chocolateatole, artesanías y música en San Antonino Castillo Velasco, del 23 al 27 de diciembre, de 9:00 a 19:00.",
+      "horario": "Feria de 09:00 a 19:00; expo venta gastronómica y artesanal de 09:00 a 18:00. Inauguración el miércoles 23 a las 12:00.",
+      "paradas": [],
+      "portada": "https://zghwxtowxwdenusyvkaj.supabase.co/storage/v1/object/public/event-media/events/62d97e64-d561-412d-93ca-695f042518e2/469b5482-2f1f-4775-8f22-b84535122b17.jpg"
+    }
+  }
+}

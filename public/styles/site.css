@@ -284,3 +284,20 @@ p { margin: 0 0 1em; }
 @media (prefers-color-scheme: dark) {
   .estado--en-curso { background: #123A2B; color: #9BE3C4; }
 }
+
+/* Piloto de fichas de evento: vigencia y datos a primera vista en móvil */
+.vigencia { margin: 2px 0 0; font-size: 1.35rem; font-weight: 800; color: var(--naranja-texto); }
+.datos--evento { grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+.datos--evento div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: baseline; padding: 10px 14px; }
+.datos--evento dd { margin: 0; }
+.dato-nota { display: block; font-weight: 500; font-size: .9rem; color: var(--texto-2); margin-top: 2px; }
+.enlace-guia a { font-weight: 800; }
+.paradas-evento { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+.paradas-evento li { display: grid; gap: 6px; justify-items: start; }
+.evento-piloto .evento { grid-template-columns: 1fr minmax(0, 320px); }
+.evento-piloto .evento-cartel:empty { display: none; }
+.sentidos li:target { background: var(--anil-suave); border-radius: 8px; outline: 2px solid var(--anil); }
+@media (max-width: 860px) {
+  .evento-piloto .evento { grid-template-columns: 1fr; }
+  .evento-piloto .evento-cartel { max-width: 420px; }
+}

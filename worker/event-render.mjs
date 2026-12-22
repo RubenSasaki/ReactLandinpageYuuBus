@@ -3,6 +3,7 @@
 import { ORIGIN, formatDate, formatTime, schemaEvent, escapeHtml as h } from './event-contract.mjs'
 import { indexacion } from './event-policy.mjs'
 import { page, breadcrumbs, PLAY_URL } from '../src/lib/chrome.mjs'
+import { detailPiloto, vigencia } from './event-piloto.mjs'
 
 const INDEX = 'index, follow, max-image-preview:large'
 const NOINDEX = 'noindex, follow'
@@ -16,11 +17,14 @@ function cartel(e, prioridad = false) {
     : `<div class="evento-sin-imagen"><small>AGENDA YUUBUS</small><strong>${h(e.title)}</strong><small>Imagen no disponible</small></div>`
 }
 
-export function tarjeta(e) {
-  return `<article class="tarjeta tarjeta--evento">${cartel(e)}<div><p class="etiqueta">${h(e.category)} · ${h(formatDate(e))}</p><h3>${h(e.title)}</h3><p>${h(e.venue)}</p></div><a class="cubre" href="/eventos/${h(e.slug)}/"><span class="sr-only">Ver ${h(e.title)}</span></a></article>`
+export function tarjeta(e, guia, now = new Date()) {
+  // Piloto: la tarjeta muestra la vigencia («Hasta el 6 de enero») en lugar de la fecha de inicio.
+  const cuando = guia?.piloto?.[e.id] ? vigencia(e, now).destacado : formatDate(e)
+  return `<article class="tarjeta tarjeta--evento">${cartel(e)}<div><p class="etiqueta">${h(e.category)} · ${h(cuando)}</p><h3>${h(e.title)}</h3><p>${h(e.venue)}</p></div><a class="cubre" href="/eventos/${h(e.slug)}/"><span class="sr-only">Ver ${h(e.title)}</span></a></article>`
 }
 
-export function detail(e, routes, now = new Date(), extra = '') {
+export function detail(e, routes, now = new Date(), extra = '', guia = null) {
+  if (guia?.piloto?.[e.id]) return detailPiloto(e, guia.piloto[e.id], guia, now, extra)
   const { estado, indexar } = indexacion(e, now)
   const terminado = estado === 'Finalizado'
   const url = `${ORIGIN}/eventos/${e.slug}/`
@@ -61,10 +65,10 @@ export function detail(e, routes, now = new Date(), extra = '') {
   })
 }
 
-export function listing(vigentes, historicos = []) {
-  const cards = vigentes.map(tarjeta).join('')
+export function listing(vigentes, historicos = [], guia = null, now = new Date()) {
+  const cards = vigentes.map((e) => tarjeta(e, guia, now)).join('')
   const pasados = historicos.length
-    ? `<section class="seccion seccion--ajustada" aria-labelledby="t-pasados"><h2 id="t-pasados">Eventos recientes que ya terminaron</h2><div class="rejilla">${historicos.map(tarjeta).join('')}</div></section>`
+    ? `<section class="seccion seccion--ajustada" aria-labelledby="t-pasados"><h2 id="t-pasados">Eventos recientes que ya terminaron</h2><div class="rejilla">${historicos.map((e) => tarjeta(e, guia, now)).join('')}</div></section>`
     : ''
   return page({
     section: 'eventos',

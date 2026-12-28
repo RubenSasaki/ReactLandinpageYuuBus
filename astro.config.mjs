@@ -18,6 +18,15 @@ function legacyRouteRedirects() {
           `/rutas/${r.legacySlug} /rutas/${r.slug}/ 301`,
           `/rutas/${r.legacySlug}/ /rutas/${r.slug}/ 301`,
         ])
+        // Nombres anteriores (RC14 «Laba' Yuroo») y rutas dadas de baja (RT05).
+        const anteriores = JSON.parse(await readFile(new URL('./src/data/rutas-anteriores.json', import.meta.url), 'utf8'))
+        const vigentes = new Set(routes.map((r) => r.slug))
+        for (const [viejo, id] of Object.entries(anteriores)) {
+          if (viejo.startsWith('_') || vigentes.has(viejo)) continue
+          const destino = routes.find((r) => r.id === id)
+          const a = destino ? `/rutas/${destino.slug}/` : '/rutas/'
+          lines.push(`/rutas/${viejo} ${a} 301`, `/rutas/${viejo}/ ${a} 301`)
+        }
         await writeFile(file, `${base.trimEnd()}\n\n# URLs anteriores de rutas (generado en el build)\n${lines.join('\n')}\n`)
       },
     },

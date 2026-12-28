@@ -284,3 +284,39 @@ p { margin: 0 0 1em; }
 @media (prefers-color-scheme: dark) {
   .estado--en-curso { background: #123A2B; color: #9BE3C4; }
 }
+
+/* Tarifas (28 dic 2026) */
+.tarifas { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+.tarifas th, .tarifas td { padding: 12px 0; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
+.tarifas tr:last-child th, .tarifas tr:last-child td { border-bottom: 0; }
+.tarifas th { font-weight: 700; color: var(--texto); }
+.tarifas th small { display: block; font-weight: 500; color: var(--texto-2); font-size: .85rem; margin-top: 2px; }
+.tarifas td { text-align: right; font-weight: 800; font-size: 1.25rem; color: var(--anil); white-space: nowrap; padding-left: 12px; }
+.nota { color: var(--texto-2); font-size: .88rem; margin: 6px 0 0; }
+.sentido { border-top: 1px solid var(--borde); padding-top: 4px; }
+.sentido > summary { cursor: pointer; list-style: none; padding: 10px 34px 12px 0; position: relative; }
+.sentido > summary::-webkit-details-marker { display: none; }
+.sentido > summary::after { content: ''; position: absolute; right: 6px; top: 22px; width: 10px; height: 10px; border-right: 2.5px solid var(--anil); border-bottom: 2.5px solid var(--anil); transform: rotate(45deg); transition: transform .15s; }
+.sentido[open] > summary::after { transform: rotate(-135deg); top: 26px; }
+.sentido > summary h3 { margin: 0 0 4px; }
+.sentido .resumen-sentido { display: block; color: var(--texto-2); font-size: .9rem; padding-left: 16px; }
+.precio-grande { font-size: 2.4rem; font-weight: 800; color: var(--anil); line-height: 1; }
+.tarifa-tarjetas { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin: 18px 0; }
+.tarifa-tarjetas .tarjeta { gap: 8px; }
+.tarifa-tarjetas .tarjeta--noche { background: var(--anil); color: #fff; border-color: var(--anil); }
+.tarifa-tarjetas .tarjeta--noche h3, .tarifa-tarjetas .tarjeta--noche p, .tarifa-tarjetas .tarjeta--noche .precio-grande { color: #fff; }
+@media (prefers-color-scheme: dark) { .tarifa-tarjetas .tarjeta--noche { background: #2D1B69; } }
+.hero .cifras { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 12px 24px; }
+.chips--mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; position: relative; z-index: 1; pointer-events: none; }
+.chips--mini .chip-ruta { padding: 3px 9px; font-size: .78rem; border-width: 1.5px; }
+.chips--mini .chip-ruta::before { width: 8px; height: 8px; }
+.pasaje { display: grid; gap: 10px; padding: 20px 22px; border-radius: var(--radio); background: var(--anil); color: #fff; text-decoration: none; box-shadow: var(--sombra); }
+.pasaje .etiqueta { color: #FFC58F; margin: 0; }
+.pasaje-cifras { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .98rem; }
+.pasaje-cifras strong { font-size: 1.6rem; font-weight: 800; margin-right: 4px; }
+.pasaje-ver { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pasaje:hover .pasaje-ver { text-decoration-thickness: 2px; }
+@media (prefers-color-scheme: dark) { .pasaje { background: #2D1B69; } }
+.tarifas--rutas th { width: 100%; }
+.tarifas--rutas th .codigo { margin-right: 6px; text-decoration: none; }
+.tarifas td small { display: block; font-size: .78rem; font-weight: 700; color: var(--texto-2); }

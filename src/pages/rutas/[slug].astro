@@ -5,6 +5,7 @@ import { routeTitle, routeDescription, titleCase, cleanName, humanDate } from '.
 import { relatedRoutes, nearbyPlaces, direction } from '../../lib/network.mjs'
 import { getSiteData } from '../../lib/site-data.mjs'
 import { SITE_ORIGIN } from '../../lib/chrome.mjs'
+import { tarifaRuta, tarifaCorta, desgloseTarifa, TARIFAS_FUENTE } from '../../lib/tarifas.mjs'
 
 export async function getStaticPaths() {
   const { routes } = await getSiteData()
@@ -32,6 +33,10 @@ const places = [...placeMap.values()].sort((a, b) => a.distance - b.distance).sl
 const hubs = new Map()
 for (const stop of route.stops) { const hub = site.hubByStop.get(stop.id); if (hub) hubs.set(hub.slug, hub) }
 const updated = humanDate(route.updated)
+const tarifa = tarifaRuta(route.id)
+const filasTarifa = desgloseTarifa(route.id)
+const primera = (lista) => lista.length ? titleCase(lista[0].name) : ''
+const ultima = (lista) => lista.length ? titleCase(lista[lista.length - 1].name) : ''
 
 const structuredData = [
   { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -60,6 +65,7 @@ const structuredData = [
       <dl class="datos">
         <div><dt>Origen</dt><dd>{origin}</dd></div>
         <div><dt>Destino</dt><dd>{destination}</dd></div>
+        <div><dt>Tarifa</dt><dd><a href="#tarifa">{tarifaCorta(route.id)}</a></dd></div>
         <div><dt>Paradas</dt><dd>{outbound.length} de ida · {returning.length} de regreso</dd></div>
         {updated && <div><dt>Actualizada</dt><dd><time datetime={route.updated}>{updated}</time></dd></div>}
       </dl>
@@ -70,28 +76,41 @@ const structuredData = [
       <RouteMap route={route} />
     </section>
 
+    <section class="bloque" aria-labelledby="tarifa">
+      <h2 id="tarifa">¿Cuánto cuesta la ruta {route.code}?</h2>
+      <p>{tarifa.nocturna
+        ? `De día, $${tarifa.general} el pasaje general. La ${route.code} también da servicio nocturno: de las ${tarifa.nocturna.desde} a las ${tarifa.nocturna.hasta} cuesta $${tarifa.nocturna.precio} para todos.`
+        : `$${tarifa.general} el pasaje general y $${tarifa.preferencial} con tarjeta de estudiante o de persona adulta mayor.`}</p>
+      <table class="tarifas">
+        <tbody>
+          {filasTarifa.map((f) => <tr><th scope="row">{f.quien}<small>{f.nota}</small></th><td>{f.precio}</td></tr>)}
+        </tbody>
+      </table>
+      <p class="nota">{TARIFAS_FUENTE} <a href="/tarifas/">Todas las tarifas</a></p>
+    </section>
+
     <section class="bloque" aria-labelledby="sentidos">
       <h2 id="sentidos">Sentidos y paradas</h2>
       <div class="sentidos">
         {outbound.length > 0 && (
-          <section>
-            <h3>Ida <small>{origin} → {destination}</small></h3>
+          <details class="sentido" open={outbound.length <= 25}>
+            <summary><h3>Ida <small>{origin} → {destination}</small></h3><span class="resumen-sentido">{outbound.length} paradas · de {primera(outbound)} a {ultima(outbound)}</span></summary>
             <ol class="paradas">
               {outbound.map((stop) => { const hub = site.hubByStop.get(stop.id); return (
                 <li>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
               ) })}
             </ol>
-          </section>
+          </details>
         )}
         {returning.length > 0 && (
-          <section>
-            <h3>Regreso <small>{destination} → {origin}</small></h3>
+          <details class="sentido" open={returning.length <= 25}>
+            <summary><h3>Regreso <small>{destination} → {origin}</small></h3><span class="resumen-sentido">{returning.length} paradas · de {primera(returning)} a {ultima(returning)}</span></summary>
             <ol class="paradas">
               {returning.map((stop) => { const hub = site.hubByStop.get(stop.id); return (
                 <li>{hub ? <a href={`/paradas/${hub.slug}/`}>{titleCase(stop.name)}</a> : titleCase(stop.name)}{hub && <small> · {hub.routes.length} rutas</small>}</li>
               ) })}
             </ol>
-          </section>
+          </details>
         )}
       </div>
     </section>

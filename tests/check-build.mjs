@@ -20,7 +20,7 @@ async function walk(dir) {
 const files = await walk(DIST)
 const rel = (f) => '/' + path.relative(DIST, f).split(path.sep).join('/')
 const html = files.filter((f) => f.endsWith('.html'))
-const newPages = html.filter((f) => /^\/(rutas|paradas|como-llegar|negocios\/index|privacy|terminos|anunciate|colabora)/.test(rel(f)) || ['/404.html', '/index.html'].includes(rel(f)))
+const newPages = html.filter((f) => /^\/(rutas|paradas|como-llegar|negocios\/index|privacy|terminos|anunciate|colabora|tarifas|planea)/.test(rel(f)) || ['/404.html', '/index.html'].includes(rel(f)))
 
 // 1. Cada URL del sitemap existe en dist/.
 const pagesXml = await readFile(path.join(DIST, 'sitemap-paginas.xml'), 'utf8')

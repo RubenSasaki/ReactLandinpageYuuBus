@@ -1,28 +1,122 @@
 ---
-// Mapa de la red con los recorridos reales del feed (sin fondo de mapa ni red).
-// Se encuadra en la zona metropolitana (percentiles 3–97 de los puntos) para que
-// una ruta foránea larga no deje la ciudad diminuta; lo que sale del marco se recorta.
-interface Props { routes: any[]; label: string }
-const { routes, label } = Astro.props
+// Red viva de la portada: los recorridos reales del feed sobre un fondo nocturno,
+// con puntos de referencia y las paradas donde más rutas coinciden. Sin JavaScript
+// es una imagen completa; con /js/red.js se puede tocar una ruta (o su chip) para
+// resaltarla, acercarse a ella y ver su tarjeta. Sin fondo de mapa ni red externa.
+// Se encuadra en la zona metropolitana (percentiles 3–97 de los puntos): lo que
+// sale del marco (tramos foráneos largos) se recorta.
+import { cleanName, titleCase } from '../lib/catalog.mjs'
+import { tarifaCorta } from '../lib/tarifas.mjs'
+
+interface Props { routes: any[]; hubs?: any[]; places?: any[]; label: string }
+const { routes, hubs = [], places = [], label } = Astro.props
 const all = routes.flatMap((r) => r.outboundPath)
 const q = (values: number[], p: number) => { const v = [...values].sort((a, b) => a - b); return v[Math.floor((v.length - 1) * p)] }
 const lats = all.map(([lat]) => lat), lngs = all.map(([, lng]) => lng)
 const minLat = q(lats, 0.03), maxLat = q(lats, 0.97), minLng = q(lngs, 0.03), maxLng = q(lngs, 0.97)
 const k = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180)
-const W = 640, H = 560, pad = 24
+const W = 640, H = 560, pad = 28
 const s = Math.min((W - pad * 2) / ((maxLng - minLng) * k), (H - pad * 2) / (maxLat - minLat))
 const ox = (W - (maxLng - minLng) * k * s) / 2, oy = (H - (maxLat - minLat) * s) / 2
-const pt = ([lat, lng]: number[]) => `${(ox + (lng - minLng) * k * s).toFixed(1)},${(oy + (maxLat - lat) * s).toFixed(1)}`
-const lines = routes.map((r) => {
+const xy = ([lat, lng]: number[]) => [ox + (lng - minLng) * k * s, oy + (maxLat - lat) * s]
+const fmt = (p: number[]) => xy(p).map((n) => n.toFixed(1)).join(',')
+const dentro = ([x, y]: number[]) => x > 8 && x < W - 8 && y > 8 && y < H - 8
+
+const familia = (id: string) => id.replace(/\d+$/, '')
+const lines = routes.map((r, i) => {
   const step = Math.max(1, Math.ceil(r.outboundPath.length / 160))
-  return { color: r.color, points: r.outboundPath.filter((_: unknown, i: number) => i % step === 0 || i === r.outboundPath.length - 1).map(pt).join(' ') }
+  const pts = r.outboundPath.filter((_: unknown, j: number) => j % step === 0 || j === r.outboundPath.length - 1)
+  const c = pts.map(xy).filter(dentro)
+  const xs = c.map((p: number[]) => p[0]), ys = c.map((p: number[]) => p[1])
+  const caja = c.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((n) => Math.round(n)) : [0, 0, W, H]
+  const nombre = cleanName(r) ? titleCase(cleanName(r)) : ''
+  return { i, id: r.id, code: r.code, nombre, color: r.color, slug: r.slug, familia: familia(r.id), points: pts.map(fmt).join(' '),
+    info: { code: r.code, nombre, color: r.color, slug: r.slug, origen: titleCase(r.origin), destino: titleCase(r.destination),
+      paradas: r.stopCount, tarifa: tarifaCorta(r.id), caja } }
 })
+const familias = [...new Set(lines.map((l) => l.familia))].sort()
+
+// Puntos de referencia: lugares conocidos, con etiqueta corta.
+// Lado de la etiqueta: d (derecha), i (izquierda), a (arriba), b (abajo).
+const REFERENCIAS: [string, string, string][] = [
+  ['Zócalo', 'Zócalo', 'a'], ['Central de Abastos', 'Central de Abastos', 'i'], ['Central de Autobuses de Oaxaca ADO', 'ADO', 'd'],
+  ['Plaza del Valle', 'Plaza del Valle', 'd'], ['Ciudad Administrativa', 'Ciudad Administrativa', 'i'], ['Instituto Tecnológico de Oaxaca', 'Tecnológico', 'i'],
+  ['Santa María Atzompa', 'Atzompa', 'i'], ['Parque Central de Xoxocotlán', 'Xoxocotlán', 'i'],
+]
+const refs = REFERENCIAS.map(([n, etiqueta, lado]) => {
+  const p = places.find((x) => x.name === n)
+  if (!p) return null
+  const [x, y] = xy([p.lat, p.lng])
+  if (!dentro([x, y])) return null
+  const t = lado === 'i' ? { tx: x - 10, ty: y + 5, ancla: 'end' } : lado === 'a' ? { tx: x, ty: y - 11, ancla: 'middle' }
+    : lado === 'b' ? { tx: x, ty: y + 21, ancla: 'middle' } : { tx: x + 10, ty: y + 5, ancla: 'start' }
+  return { x, y, etiqueta, slug: p.slug, ...t }
+}).filter(Boolean) as { x: number; y: number; etiqueta: string; slug: string; tx: number; ty: number; ancla: string }[]
+
+// Paradas donde más rutas coinciden: las principales, separadas al menos 46 px
+// para que no formen una fila de puntos sobre el mismo corredor.
+const nodos: { x: number; y: number; r: number; pulso: boolean; titulo: string; slug: string; rutas: number }[] = []
+for (const h of hubs) {
+  if (nodos.length >= 7) break
+  const [x, y] = xy([h.lat, h.lng])
+  if (!dentro([x, y]) || nodos.some((n) => Math.hypot(n.x - x, n.y - y) < 46)) continue
+  nodos.push({ x, y, r: 3.4 + Math.min(h.routes.length, 12) * 0.3, pulso: nodos.length < 2, titulo: h.title, slug: h.slug, rutas: h.routes.length })
+}
+const datos = JSON.stringify({ W, H, rutas: Object.fromEntries(lines.map((l) => [l.id, l.info])) })
 ---
-<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-  <defs><clipPath id="red-marco"><rect width={W} height={H} rx="22" /></clipPath></defs>
-  <rect width={W} height={H} rx="22" fill="var(--cantera)" />
-  <g clip-path="url(#red-marco)">
-    {lines.map((l) => <polyline points={l.points} fill="none" stroke="var(--superficie)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />)}
-    {lines.map((l) => <polyline points={l.points} fill="none" stroke={l.color} stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />)}
-  </g>
-</svg>
+<div class="red" data-red data-red-datos={datos}>
+  <div class="red-lienzo">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} data-red-svg>
+      <defs>
+        <radialGradient id="red-fondo" cx="50%" cy="45%" r="75%">
+          <stop offset="0" stop-color="#34237A" />
+          <stop offset=".6" stop-color="#22174F" />
+          <stop offset="1" stop-color="#150E33" />
+        </radialGradient>
+        <pattern id="red-puntos" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff" opacity=".07" /></pattern>
+        <filter id="red-brillo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" /></filter>
+        <clipPath id="red-marco"><rect width={W} height={H} rx="22" /></clipPath>
+      </defs>
+      <g clip-path="url(#red-marco)">
+        <rect width={W} height={H} fill="url(#red-fondo)" />
+        <rect width={W} height={H} fill="url(#red-puntos)" />
+        <g class="red-capa" data-red-capa>
+          <g class="red-brillos" filter="url(#red-brillo)" aria-hidden="true">
+            {lines.map((l) => <polyline class="red-brillo" data-ruta={l.id} points={l.points} stroke={l.color} />)}
+          </g>
+          {lines.map((l) => (
+            <g class="red-ruta" data-ruta={l.id} data-familia={l.familia} style={`--i:${l.i}`}>
+              <polyline class="red-linea" points={l.points} stroke={l.color} pathLength="1" />
+              <polyline class="red-toque" points={l.points} />
+            </g>
+          ))}
+          {nodos.map((n) => (
+            <a class="red-nodo" href={`/paradas/${n.slug}/`} tabindex="-1" aria-hidden="true"><title>{`${n.titulo}: ${n.rutas} rutas`}</title>
+              {n.pulso && <circle class="red-pulso" cx={n.x.toFixed(1)} cy={n.y.toFixed(1)} r={n.r.toFixed(1)} />}
+              <circle cx={n.x.toFixed(1)} cy={n.y.toFixed(1)} r={n.r.toFixed(1)} />
+            </a>
+          ))}
+          {refs.map((r) => (
+            <a class="red-ref" href={`/como-llegar/${r.slug}/`} tabindex="-1" aria-hidden="true">
+              <circle cx={r.x.toFixed(1)} cy={r.y.toFixed(1)} r="4.5" />
+              <text x={r.tx.toFixed(1)} y={r.ty.toFixed(1)} text-anchor={r.ancla}>{r.etiqueta}</text>
+            </a>
+          ))}
+        </g>
+      </g>
+    </svg>
+    <div class="red-tarjeta" data-red-tarjeta aria-live="polite">
+      <p class="red-tarjeta-guia"><strong>{routes.length} rutas</strong> en la zona metropolitana. Toca una línea o elige una ruta abajo.</p>
+    </div>
+    <button type="button" class="red-reset" data-red-reset hidden>Ver toda la red</button>
+  </div>
+  <div class="red-controles" data-red-controles hidden>
+    <div class="red-filtros" role="group" aria-label="Tipo de ruta">
+      <button type="button" aria-pressed="true" data-red-familia="">Todas</button>
+      {familias.map((f) => <button type="button" aria-pressed="false" data-red-familia={f}>{f} <small>{lines.filter((l) => l.familia === f).length}</small></button>)}
+    </div>
+    <div class="red-chips" role="group" aria-label="Rutas">
+      {lines.map((l) => <button type="button" class="chip-ruta" style={`--ruta:${l.color}`} data-red-chip={l.id} data-familia={l.familia} aria-pressed="false">{l.code}</button>)}
+    </div>
+  </div>
+</div>

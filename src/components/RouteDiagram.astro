@@ -1,39 +1,123 @@
 ---
-// Vista previa instantánea del recorrido: SVG generado en el build, sin red ni JS.
-interface Props { route: { id: string; code: string; outboundPath: number[][]; returnPath: number[][] } }
-const { route } = Astro.props
+// Vista del recorrido con el estilo de la red viva de la portada: fondo nocturno,
+// la ruta en su color con brillo, las demás rutas tenues como contexto, todas
+// sus paradas, inicio y fin, y lugares conocidos cerca. SVG generado en el build:
+// sin JavaScript es una imagen completa; con /js/ruta-esquema.js se puede tocar
+// una parada para ver su nombre y elegir ver sólo la ida o sólo el regreso.
+import { titleCase } from '../lib/catalog.mjs'
+import { direction } from '../lib/network.mjs'
 
-const paths = [route.outboundPath, route.returnPath].filter((points) => points.length > 1)
-const all = paths.flat()
-const lats = all.map(([lat]) => lat)
-const lngs = all.map(([, lng]) => lng)
-const minLat = Math.min(...lats), maxLat = Math.max(...lats)
-const minLng = Math.min(...lngs), maxLng = Math.max(...lngs)
-const latRange = Math.max(maxLat - minLat, 0.0001)
-// Un grado de longitud mide menos que uno de latitud a 17° N: se corrige para no deformar.
-const lngFactor = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180)
-const lngRange = Math.max(maxLng - minLng, 0.0001) * lngFactor
+interface Props { route: any; routes?: any[]; places?: any[]; hubByStop?: Map<string, any> }
+const { route, routes = [], places = [], hubByStop = new Map() } = Astro.props
+
+const paths = [route.outboundPath, route.returnPath].filter((points: number[][]) => points.length > 1)
+const all = [...paths.flat(), ...route.stops.map((s: any) => [s.lat, s.lng])]
+const lats = all.map(([lat]: number[]) => lat), lngs = all.map(([, lng]: number[]) => lng)
+const k = Math.cos(((Math.min(...lats) + Math.max(...lats)) / 2) * Math.PI / 180)
+// Margen del 12 % alrededor del recorrido para que se vea la ciudad que lo rodea.
+let minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs)
+const mLat = Math.max((maxLat - minLat) * 0.12, 0.004), mLng = Math.max((maxLng - minLng) * 0.12, 0.004 / k)
+minLat -= mLat; maxLat += mLat; minLng -= mLng; maxLng += mLng
+const latRange = maxLat - minLat, lngRange = (maxLng - minLng) * k
 // El lienzo toma la proporción del recorrido: rutas altas no quedan diminutas en el teléfono.
-const width = 820, padding = 28
-const height = Math.round(Math.min(720, Math.max(280, (width - padding * 2) * (latRange / lngRange) + padding * 2)))
-const scale = Math.min((width - padding * 2) / lngRange, (height - padding * 2) / latRange)
-const offsetX = (width - lngRange * scale) / 2
-const offsetY = (height - latRange * scale) / 2
-const xy = ([lat, lng]: number[]) => [offsetX + (lng - minLng) * lngFactor * scale, offsetY + (maxLat - lat) * scale]
-const fmt = ([x, y]: number[]) => `${x.toFixed(1)},${y.toFixed(1)}`
-const lines = paths.map((points, index) => {
-  const step = Math.max(1, Math.ceil(points.length / 320))
-  const sampled = points.filter((_, i) => i % step === 0 || i === points.length - 1)
-  return { kind: index === 0 ? 'outbound' : 'return', points: sampled.map((p) => fmt(xy(p))).join(' ') }
+// Rutas altas: lienzo angosto (mín. 460) para que en el teléfono se vean grandes.
+const proporcion = latRange / lngRange
+let W = 820, H = Math.round(W * proporcion)
+if (H > 880) { H = 880; W = Math.max(460, Math.round(H / proporcion)) }
+H = Math.max(380, H)
+const s = Math.min(W / lngRange, H / latRange)
+const ox = (W - lngRange * s) / 2, oy = (H - latRange * s) / 2
+const xy = ([lat, lng]: number[]) => [ox + (lng - minLng) * k * s, oy + (maxLat - lat) * s]
+const fmt = (p: number[]) => xy(p).map((n) => Math.round(n)).join(',')
+const muestra = (points: number[][], max: number) => {
+  const step = Math.max(1, Math.ceil(points.length / max))
+  return points.filter((_, i) => i % step === 0 || i === points.length - 1)
+}
+const dentro = (lat: number, lng: number) => lat > minLat && lat < maxLat && lng > minLng && lng < maxLng
+
+const lines = paths.map((points: number[][], i: number) => ({ kind: i === 0 ? 'ida' : 'regreso', points: muestra(points, 200).map(fmt).join(' ') }))
+// Las demás rutas, tenues: sólo los tramos que caen dentro del encuadre.
+const contexto = routes.filter((r) => r.id !== route.id).flatMap((r) => {
+  const pts = muestra(r.outboundPath, 55)
+  const tramos: number[][][] = []; let actual: number[][] = []
+  for (const p of pts) { if (dentro(p[0], p[1])) actual.push(p); else if (actual.length) { tramos.push(actual); actual = [] } }
+  if (actual.length) tramos.push(actual)
+  return tramos.filter((t) => t.length > 1).map((t) => ({ color: r.color, points: t.map(fmt).join(' ') }))
 })
-const [sx, sy] = xy(paths[0][0])
-const lastPath = paths.at(-1)!
-const [ex, ey] = xy(lastPath[lastPath.length - 1])
+
+const paradas = route.stops.map((stop: any) => {
+  const [x, y] = xy([stop.lat, stop.lng])
+  const hub = hubByStop.get(stop.id)
+  return { x, y, sentido: direction(stop.id), nombre: titleCase(stop.name), hub: hub ? { slug: hub.slug, rutas: hub.routes.length } : null }
+})
+const ida = paradas.filter((p: any) => p.sentido === 'ida')
+const regreso = paradas.filter((p: any) => p.sentido === 'regreso')
+const primera = ida[0] ?? paradas[0], ultima = ida.at(-1) ?? paradas.at(-1)
+
+const REFERENCIAS: [string, string][] = [
+  ['Zócalo', 'Zócalo'], ['Central de Abastos', 'Central de Abastos'], ['Central de Autobuses de Oaxaca ADO', 'ADO'],
+  ['Plaza del Valle', 'Plaza del Valle'], ['Ciudad Administrativa', 'Ciudad Administrativa'], ['Instituto Tecnológico de Oaxaca', 'Tecnológico'],
+  ['Santa María Atzompa', 'Atzompa'], ['Parque Central de Xoxocotlán', 'Xoxocotlán'],
+]
+const refs = REFERENCIAS.map(([n, etiqueta]) => {
+  const p = places.find((x) => x.name === n)
+  if (!p || !dentro(p.lat, p.lng)) return null
+  const [x, y] = xy([p.lat, p.lng])
+  return { x, y, etiqueta, slug: p.slug, izquierda: x > W * 0.62 }
+}).filter(Boolean) as { x: number; y: number; etiqueta: string; slug: string; izquierda: boolean }[]
+// Etiqueta de inicio/fin del lado donde cabe (≈ 11 px por letra a 20 px).
+const etiqueta = (p: any, texto: string, clase: string) => {
+  const ancho = texto.length * 11.5
+  if (p.x + 16 + ancho <= W - 8) return { x: p.x + 16, y: p.y + 6, ancla: 'start', texto, clase }
+  if (p.x - 16 - ancho >= 8) return { x: p.x - 16, y: p.y + 6, ancla: 'end', texto, clase }
+  const x = Math.min(Math.max(p.x, ancho / 2 + 8), W - ancho / 2 - 8)
+  return { x, y: p.y < 60 ? p.y + 34 : p.y - 20, ancla: 'middle', texto, clase }
+}
+const extremos = [primera && etiqueta(primera, `Inicio · ${titleCase(route.origin)}`, 'inicio'), ultima && etiqueta(ultima, `Fin · ${titleCase(route.destination)}`, 'fin')].filter(Boolean) as any[]
+// Las referencias que chocarían con la etiqueta de inicio o fin no se dibujan.
+const caja = (e: any) => { const w = e.texto.length * 11.5; const x1 = e.ancla === 'start' ? e.x : e.ancla === 'end' ? e.x - w : e.x - w / 2; return [x1 - 10, e.y - 24, x1 + w + 10, e.y + 12] }
+const cajas = [...extremos.map(caja), ...[primera, ultima].filter(Boolean).map((p: any) => [p.x - 30, p.y - 30, p.x + 30, p.y + 30])]
+const choca = (r: any) => { const w = r.etiqueta.length * 9.5 + 18; const x1 = r.izquierda ? r.x - w : r.x - 8
+  return cajas.some(([a, b, c, d]) => x1 < c && x1 + w > a && r.y - 14 < d && r.y + 10 > b) }
+const refsVisibles = refs.filter((r) => !choca(r))
 ---
-<svg class="route-map-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Recorrido esquemático de la ruta ${route.code}`}>
-  <title>{`Recorrido de la ruta ${route.code}`}</title>
-  <rect width={width} height={height} rx="24"></rect>
-  {lines.map((line) => <polyline class={`route-map-line route-map-line--${line.kind}`} points={line.points}></polyline>)}
-  <circle class="route-map-node route-map-node--start" cx={sx.toFixed(1)} cy={sy.toFixed(1)} r="8"></circle>
-  <circle class="route-map-node route-map-node--end" cx={ex.toFixed(1)} cy={ey.toFixed(1)} r="8"></circle>
-</svg>
+<div class="ruta-esquema" data-ruta-esquema style={`--ruta:${route.color}`}>
+  <svg class="route-map-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Recorrido de la ruta ${route.code}, de ${titleCase(route.origin)} a ${titleCase(route.destination)}, con ${route.stopCount} paradas`}>
+    <defs>
+      <radialGradient id="re-fondo" cx="50%" cy="45%" r="80%"><stop offset="0" stop-color="#34237A" /><stop offset=".6" stop-color="#22174F" /><stop offset="1" stop-color="#150E33" /></radialGradient>
+      <pattern id="re-puntos" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="#fff" opacity=".07" /></pattern>
+      <filter id="re-brillo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" /></filter>
+      <clipPath id="re-marco"><rect width={W} height={H} rx="24" /></clipPath>
+    </defs>
+    <g clip-path="url(#re-marco)">
+      <rect width={W} height={H} fill="url(#re-fondo)" />
+      <rect width={W} height={H} fill="url(#re-puntos)" />
+      <g class="re-contexto" aria-hidden="true">{contexto.map((c) => <polyline points={c.points} stroke={c.color} />)}</g>
+      <g class="re-brillo" filter="url(#re-brillo)" aria-hidden="true">{lines.map((l) => <polyline class={`re-${l.kind}`} points={l.points} />)}</g>
+      {lines.map((l) => <polyline class={`route-map-line re-linea re-${l.kind}`} data-sentido={l.kind} points={l.points} pathLength="1" />)}
+      {refsVisibles.map((r) => (
+        <g class="re-ref" aria-hidden="true">
+          <circle cx={r.x.toFixed(1)} cy={r.y.toFixed(1)} r="6" />
+          <text x={(r.x + (r.izquierda ? -12 : 12)).toFixed(1)} y={(r.y + 6).toFixed(1)} text-anchor={r.izquierda ? 'end' : 'start'}>{r.etiqueta}</text>
+        </g>
+      ))}
+      <g class="re-paradas">
+        {paradas.map((p: any, i: number) => (
+          <circle class={`re-parada re-${p.sentido}${p.hub ? ' re-hub' : ''}`} data-h={p.hub ? `${p.hub.slug}|${p.hub.rutas}` : undefined} cx={Math.round(p.x)} cy={Math.round(p.y)} r={p.hub ? 6.5 : p.sentido === 'ida' ? 4.5 : 3.5}><title>{p.nombre}</title></circle>
+        ))}
+      </g>
+      {primera && <circle class="route-map-node route-map-node--start" cx={primera.x.toFixed(1)} cy={primera.y.toFixed(1)} r="11" />}
+      {ultima && <circle class="route-map-node route-map-node--end" cx={ultima.x.toFixed(1)} cy={ultima.y.toFixed(1)} r="11" />}
+      {extremos.map((e: any) => <text class={`re-extremo re-extremo--${e.clase}`} x={e.x.toFixed(1)} y={e.y.toFixed(1)} text-anchor={e.ancla}>{e.texto}</text>)}
+      <circle class="re-marca" data-re-marca r="14" cx="-50" cy="-50" />
+    </g>
+  </svg>
+  <div class="re-panel" data-re-panel aria-live="polite">
+    <div class="re-sentidos" role="group" aria-label="Sentido" data-re-sentidos hidden>
+      <button type="button" aria-pressed="true" data-re-sentido="">Ida y regreso</button>
+      {ida.length > 0 && <button type="button" aria-pressed="false" data-re-sentido="ida">Ida <small>{ida.length}</small></button>}
+      {regreso.length > 0 && <button type="button" aria-pressed="false" data-re-sentido="regreso">Regreso <small>{regreso.length}</small></button>}
+    </div>
+    <p class="re-info" data-re-info><span class="re-leyenda"><i class="re-l-ida"></i>Ida</span><span class="re-leyenda"><i class="re-l-regreso"></i>Regreso</span><span class="re-guia" data-re-guia hidden>Toca una parada para ver su nombre.</span></p>
+  </div>
+</div>

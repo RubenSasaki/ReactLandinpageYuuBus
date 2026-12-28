@@ -23,8 +23,10 @@ export function jsonLd(value) {
 }
 
 export const NAV = [
+  { href: '/planea/', label: 'Planea', key: 'planea' },
   { href: '/rutas/', label: 'Rutas', key: 'rutas' },
   { href: '/paradas/', label: 'Paradas', key: 'paradas' },
+  { href: '/tarifas/', label: 'Tarifas', key: 'tarifas' },
   { href: '/como-llegar/', label: 'Cómo llegar', key: 'lugares' },
   { href: '/eventos/', label: 'Eventos', key: 'eventos' },
   { href: '/negocios/', label: 'Negocios', key: 'negocios' },
@@ -47,7 +49,7 @@ export function siteHeader(section) {
 }
 
 export function siteFooter(year = new Date().getFullYear()) {
-  return `<footer class="pie"><div class="greca" aria-hidden="true"></div><div class="contenedor"><div><strong>YuuBus</strong><p>Muévete y descubre Oaxaca.<br>Un producto de MonteCode.</p><p><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p></div><nav aria-label="Pie de página"><a href="/rutas/">Rutas</a><a href="/paradas/">Paradas</a><a href="/como-llegar/">Cómo llegar</a><a href="/eventos/">Eventos</a><a href="/negocios/">Negocios</a><a href="/anunciate/">Anúnciate</a><a href="/colabora/">Colabora</a><a href="/privacy/">Aviso de privacidad</a><a href="/terminos/">Términos y condiciones</a><a href="${PLAY_URL}" rel="noopener noreferrer" target="_blank">Google Play</a></nav><small>Información comunitaria, no oficial: YuuBus no representa a BinniBus, a la Secretaría de Movilidad ni a ningún operador. Recorridos y paradas registrados en campo; pueden cambiar sin aviso. © ${year} MonteCode · Oaxaca de Juárez, México.</small></div></footer>`
+  return `<footer class="pie"><div class="greca" aria-hidden="true"></div><div class="contenedor"><div><strong>YuuBus</strong><p>Muévete y descubre Oaxaca.<br>Un producto de MonteCode.</p><p><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p></div><nav aria-label="Pie de página"><a href="/planea/">Planea tu viaje</a><a href="/rutas/">Rutas</a><a href="/paradas/">Paradas</a><a href="/como-llegar/">Cómo llegar</a><a href="/tarifas/">Tarifas</a><a href="/eventos/">Eventos</a><a href="/negocios/">Negocios</a><a href="/anunciate/">Anúnciate</a><a href="/colabora/">Colabora</a><a href="/privacy/">Aviso de privacidad</a><a href="/terminos/">Términos y condiciones</a><a href="${PLAY_URL}" rel="noopener noreferrer" target="_blank">Google Play</a></nav><small>Información comunitaria, no oficial: YuuBus no representa a BinniBus, a la Secretaría de Movilidad ni a ningún operador. Recorridos y paradas registrados en campo; pueden cambiar sin aviso. © ${year} MonteCode · Oaxaca de Juárez, México.</small></div></footer>`
 }
 
 // Documento completo para el Worker (eventos). Mismo HTML que produce Base.astro.

@@ -41,12 +41,12 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
           <dl class="cifras">
             <div><dt>rutas</dt><dd>{routes.length}</dd></div>
             <div><dt>paradas registradas</dt><dd>{stops.toLocaleString('es-MX')}</dd></div>
-            <div><dt>lugares con cómo llegar</dt><dd>{places.length}</dd></div>
+            <div><dt>lugares con cómo llegar</dt><dd>{places.length.toLocaleString('es-MX')}</dd></div>
           </dl>
           <div class="qr" style="margin-top:20px"><img src="/qr-code.png" alt="Código QR para descargar YuuBus en Google Play" width="84" height="84" loading="lazy" /><span>Escanea para descargar<br />YuuBus para Android</span></div>
         </div>
         <figure class="hero-red">
-          <RouteNetwork routes={routes} label={`Recorridos de las ${routes.length} rutas registradas en YuuBus`} />
+          <RouteNetwork routes={routes} hubs={hubs} places={places} label={`Recorridos de las ${routes.length} rutas registradas en YuuBus`} />
           <figcaption>Las {routes.length} rutas de YuuBus con sus recorridos reales, en la zona metropolitana de Oaxaca.</figcaption>
         </figure>
       </div>
@@ -60,7 +60,18 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
           <label for="buscador">Busca una ruta, una parada o un lugar</label>
           <input id="buscador" type="search" data-buscador placeholder="Ejemplo: Abastos, Cuauhtémoc, RC-01" autocomplete="off" />
           <ul class="resultados" data-buscador-resultados aria-live="polite"></ul>
+          <a class="boton boton--planea" href="/planea/">¿Cómo llego? Planea tu viaje →</a>
         </div>
+      </div>
+    </section>
+
+    <section class="seccion" style="padding-top:0" aria-labelledby="t-tarifas">
+      <div class="contenedor">
+        <a class="pasaje" href="/tarifas/">
+          <span class="etiqueta" id="t-tarifas">Pasaje del Binnibús</span>
+          <span class="pasaje-cifras"><span><strong>$10</strong> general</span><span><strong>$5</strong> estudiantes y personas adultas mayores</span><span><strong>$15</strong> de noche en RC-14 y RC-15</span></span>
+          <span class="pasaje-ver">Ver todas las tarifas →</span>
+        </a>
       </div>
     </section>
 
@@ -93,7 +104,8 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
           {topHubs.map((h) => (
             <article class="tarjeta">
               <h3>{h.title}</h3>
-              <p>{h.routes.length} rutas: {h.routes.map((r) => routesById.get(r.routeId)?.code).join(', ')}</p>
+              <p>{h.routes.length} rutas</p>
+              <div class="chips chips--mini">{h.routes.map((r) => routesById.get(r.routeId)).filter(Boolean).map((r) => <span class="chip-ruta" style={`--ruta:${r.color}`}>{r.code}</span>)}</div>
               <a class="cubre" href={`/paradas/${h.slug}/`}><span class="sr-only">Ver la parada {h.title}</span></a>
             </article>
           ))}
@@ -140,11 +152,11 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
             <p class="etiqueta">La app</p>
             <h2 id="t-app">YuuBus en tu teléfono</h2>
             <ul>
-              <li>Recorridos, sentidos y paradas de cada ruta en el mapa.</li>
+              <li>Camiones en tiempo real, compartidos por la gente que va a bordo.</li>
+              <li>Tráfico en tu ruta y avisos de bloqueos y desvíos.</li>
               <li>Paradas cercanas a tu ubicación y qué rutas pasan por cada una.</li>
-              <li>Consulta sin conexión de la información guardada.</li>
-              <li>Eventos culturales de Oaxaca y cómo llegar.</li>
-              <li>Rutas y paradas favoritas, y opciones de accesibilidad.</li>
+              <li>La tarifa de cada ruta, también la nocturna.</li>
+              <li>Eventos de Oaxaca y cómo llegar, con rutas y paradas favoritas sin conexión.</li>
             </ul>
             <a class="boton boton--primario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar para Android</a>
           </div>
@@ -165,5 +177,6 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
     </section>
   </main>
   <script is:inline type="module" src="/js/buscador.js"></script>
+  <script is:inline type="module" src="/js/red.js"></script>
   <script is:inline type="module" src="/js/agenda.js"></script>
 </Base>

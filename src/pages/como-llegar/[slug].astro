@@ -19,7 +19,9 @@ const nearest = place.stops[0]
 const conectado = place.conectado
 const lat = place.lat.toFixed(6), lng = place.lng.toFixed(6)
 const category = CATEGORY_LABEL[place.category] ?? 'Lugar'
-const title = conectado ? `Cómo llegar a ${place.name} en camión | YuuBus` : `${place.name}: sin ruta registrada en YuuBus | YuuBus`
+// Homónimos («Centro» en varios municipios): el municipio distingue título y encabezado.
+const nombre = place.homonimo && place.municipality ? `${place.name}, ${place.municipality}` : place.name
+const title = conectado ? `Cómo llegar a ${nombre} en camión | YuuBus` : `${nombre}: sin ruta registrada en YuuBus | YuuBus`
 const description = conectado
   ? `Paradas registradas cerca de ${place.name} (${place.municipality ?? 'Oaxaca'}) y ${routes.length} rutas de transporte público que paran a menos de ${PLACE_RADIUS_M} m.`
   : `YuuBus todavía no tiene una parada registrada a menos de ${PLACE_RADIUS_M} m de ${place.name}. No indicamos conexiones que no estén registradas en campo.`
@@ -39,7 +41,7 @@ const structuredData = [
     <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/como-llegar/">Cómo llegar</a><span>/</span><span aria-current="page">{place.name}</span></nav>
     <header class="detalle-cabeza">
       <div class="chips"><span class="chip">{category}</span>{place.municipality && <span class="chip">{place.municipality}</span>}<span class="estado estado--finalizado">Sin ruta registrada</span></div>
-      <h1>{place.name}</h1>
+      <h1>{nombre}</h1>
       <p class="intro">{`Ninguna parada del catálogo de YuuBus está a menos de ${PLACE_RADIUS_M} m de ${place.name}, así que todavía no podemos indicarte una ruta de transporte público para llegar.`}</p>
     </header>
     <section class="bloque" aria-labelledby="t-limite">
@@ -61,13 +63,14 @@ const structuredData = [
     <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><a href="/como-llegar/">Cómo llegar</a><span>/</span><span aria-current="page">{place.name}</span></nav>
     <header class="detalle-cabeza">
       <div class="chips"><span class="chip">{category}</span>{place.municipality && <span class="chip">{place.municipality}</span>}</div>
-      <h1>Cómo llegar a {place.name} en camión</h1>
+      <h1>Cómo llegar a {nombre} en camión</h1>
       <p class="intro">{`La parada registrada más cercana es ${nearest.name}, a unos ${nearest.distance} m (aprox. ${nearest.walkMin} min caminando). Cerca paran ${routes.length} rutas.`}</p>
       <dl class="datos">
         <div><dt>Parada más cercana</dt><dd>{nearest.hub ? <a href={`/paradas/${nearest.hub.slug}/`}>{nearest.name}</a> : nearest.name}</dd></div>
         <div><dt>Rutas cerca</dt><dd>{routes.length}</dd></div>
         <div><dt>Ubicación</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">Ver en el mapa</a></dd></div>
       </dl>
+      <a class="boton boton--primario" href={`/planea/?a=lugar:${place.slug}`}>Planea cómo llegar desde donde estás</a>
     </header>
 
     <section class="bloque" aria-labelledby="paradas">

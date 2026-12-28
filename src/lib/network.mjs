@@ -118,7 +118,7 @@ export function hubByStopId(hubs) {
 
 export function nearbyPlaces(point, places, radius = PLACE_RADIUS_M, limit = 6) {
   return places
-    .map((place) => ({ place, distance: distanceM(point, place) }))
+    .map((place) => ({ place, distance: Math.round(distanceM(point, place)) }))
     .filter((x) => x.distance <= radius)
     .sort((a, b) => a.distance - b.distance)
     .slice(0, limit)
@@ -128,7 +128,7 @@ export function nearbyPlaces(point, places, radius = PLACE_RADIUS_M, limit = 6) 
 export function placeAccess(places, routes, hubs) {
   const clusters = buildStopClusters(routes)
   const byStop = hubByStopId(hubs)
-  return places.map((place) => {
+  return uniqueSlugs(places.map((place) => {
     const stops = clusters
       .map((c) => ({ cluster: c, distance: distanceM(place, c) }))
       .filter((x) => x.distance <= PLACE_RADIUS_M)
@@ -148,7 +148,30 @@ export function placeAccess(places, routes, hubs) {
       // Sin parada registrada a menos de PLACE_RADIUS_M no se inventa una conexión.
       conectado: stops.length > 0,
     }
-  })
+  }))
+}
+
+// Lugares con el mismo nombre en municipios distintos («Centro», «Benito Juárez»):
+// el que tiene más rutas cerca conserva la URL corta y los demás llevan el municipio,
+// para que ninguna página pise a otra. `homonimo` agrega el municipio al título.
+export function uniqueSlugs(places) {
+  const groups = new Map()
+  for (const p of places) (groups.get(p.slug) ?? groups.set(p.slug, []).get(p.slug)).push(p)
+  const used = new Set()
+  const out = new Map()
+  for (const [base, group] of groups) {
+    if (group.length === 1) { used.add(base); continue }
+    const ranked = [...group].sort((a, b) => Number(b.conectado) - Number(a.conectado) ||
+      b.routeIds.length - a.routeIds.length || (a.municipality ?? '').localeCompare(b.municipality ?? '', 'es') || a.id.localeCompare(b.id))
+    ranked.forEach((p, i) => {
+      let slug = i === 0 ? base : [base, slugify(p.municipality ?? '')].filter(Boolean).join('-')
+      let candidate = slug, n = 2
+      while (used.has(candidate) || (candidate !== base && groups.has(candidate))) candidate = `${slug}-${n++}`
+      used.add(candidate)
+      out.set(p, { slug: candidate, homonimo: true })
+    })
+  }
+  return places.map((p) => out.has(p) ? { ...p, ...out.get(p) } : p)
 }
 
 // Rutas que comparten paradas con una ruta, ordenadas por paradas en común.

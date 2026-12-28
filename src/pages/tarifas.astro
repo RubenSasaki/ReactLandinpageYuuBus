@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro'
+import { getSiteData } from '../lib/site-data.mjs'
+import { cleanName, titleCase } from '../lib/catalog.mjs'
+import { SITE_ORIGIN, PLAY_URL, breadcrumbs } from '../lib/chrome.mjs'
+import { tarifaRuta, NOCHE, TARIFAS_FUENTE, TARIFAS_VIGENCIA } from '../lib/tarifas.mjs'
+
+const { routes } = await getSiteData()
+const path = '/tarifas/'
+const nocturnas = routes.filter((r) => tarifaRuta(r.id).nocturna)
+const ra19 = routes.find((r) => r.id === 'RA19')
+const nombre = (r) => { const n = cleanName(r); return n ? `${r.code} ${titleCase(n)}` : r.code }
+
+const preguntas = [
+  ['¿Cuánto cuesta el pasaje del Binnibús en Oaxaca?', 'Desde el 16 de diciembre de 2026, $10 el pasaje general en efectivo o con tarjeta Binnibús, en casi toda la red. La RA-19, que va a Telixtlahuaca, cuesta $20.'],
+  ['¿Hay descuento para estudiantes y personas adultas mayores?', 'Sí. Con la tarjeta Binnibús de estudiante o de persona adulta mayor el pasaje cuesta $5 ($10 en la RA-19). Las personas con discapacidad viajan gratis con su tarjeta.'],
+  ['¿Cuánto cuesta el Binnibús de noche?', `Las rutas ${nocturnas.map((r) => r.code).join(' y ')} dan servicio nocturno de las ${NOCHE.desde} a las ${NOCHE.hasta}. En ese horario el pasaje cuesta $${NOCHE.precio} para todos, sin descuentos; las personas con discapacidad viajan gratis con su tarjeta.`],
+  ['¿Cuánto cuesta la ruta eléctrica C-01?', '$5. Por inicio de operaciones es gratis con tarjeta Binnibús; desde el 7 de enero de 2027 cuesta $5 en efectivo o con tarjeta, también para estudiantes y personas adultas mayores.'],
+]
+
+const structuredData = [
+  breadcrumbs([['Inicio', '/'], ['Tarifas', path]]),
+  { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'es-MX', url: new URL(path, SITE_ORIGIN).href,
+    mainEntity: preguntas.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+]
+---
+<Base title="Tarifas del Binnibús en Oaxaca 2026: pasaje, estudiantes y noche · YuuBus" description="Cuánto cuesta el Binnibús en Oaxaca desde el 16 de diciembre de 2026: $10 general, $5 estudiantes y personas adultas mayores, $15 de noche en RC-14 y RC-15, y $20 la RA-19." path={path} section="tarifas" structuredData={structuredData}>
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><span aria-current="page">Tarifas</span></nav>
+    <header class="detalle-cabeza">
+      <p class="etiqueta">Pasaje vigente</p>
+      <h1>Tarifas del Binnibús en Oaxaca</h1>
+      <p class="intro">Lo que cuesta cada viaje desde el <time datetime={TARIFAS_VIGENCIA}>16 de diciembre de 2026</time>, para pagar exacto y sin sorpresas.</p>
+    </header>
+
+    <div class="tarifa-tarjetas">
+      <article class="tarjeta">
+        <h3>Toda la red</h3>
+        <span class="precio-grande">$10</span>
+        <p>General, en efectivo o con tarjeta Binnibús.</p>
+        <p><strong>$5</strong> con tarjeta de estudiante o de persona adulta mayor.</p>
+        <p><strong>Gratis</strong> con la tarjeta para personas con discapacidad.</p>
+      </article>
+      <article class="tarjeta tarjeta--noche">
+        <h3>De noche · {nocturnas.map((r) => r.code).join(' y ')}</h3>
+        <span class="precio-grande">${NOCHE.precio}</span>
+        <p>De las {NOCHE.desde} a las {NOCHE.hasta}, para todos y sin descuentos.</p>
+        <p>Gratis con la tarjeta para personas con discapacidad.</p>
+      </article>
+      {ra19 && (
+        <article class="tarjeta tarjeta--ruta" style={`--ruta:${ra19.color}`}>
+          <h3><a href={`/rutas/${ra19.slug}/`}>{nombre(ra19)}</a></h3>
+          <span class="precio-grande">$20</span>
+          <p>{titleCase(ra19.origin)} – {titleCase(ra19.destination)}.</p>
+          <p><strong>$10</strong> con tarjeta de estudiante o de persona adulta mayor.</p>
+        </article>
+      )}
+      <article class="tarjeta">
+        <h3>C-01 eléctrica</h3>
+        <span class="precio-grande">$5</span>
+        <p>Por inicio de operaciones, gratis con tarjeta Binnibús.</p>
+        <p>Desde el 7 de enero de 2027, $5 en efectivo o con tarjeta. Pronto en YuuBus.</p>
+      </article>
+    </div>
+
+    <section class="bloque" aria-labelledby="por-ruta">
+      <h2 id="por-ruta">Tarifa de cada ruta</h2>
+      <table class="tarifas tarifas--rutas">
+        <tbody>
+          {routes.map((r) => (
+            <tr style={`--ruta:${r.color}`}>
+              <th scope="row"><a class="codigo" href={`/rutas/${r.slug}/`}>{r.code}</a> {cleanName(r) ? titleCase(cleanName(r)) : ''}<small>{titleCase(r.origin)} → {titleCase(r.destination)}</small></th>
+              <td>${tarifaRuta(r.id).general}{tarifaRuta(r.id).nocturna && <small>${NOCHE.precio} de noche</small>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bloque" aria-labelledby="preguntas">
+      <h2 id="preguntas">Preguntas frecuentes</h2>
+      {preguntas.map(([q, a]) => (<><h3>{q}</h3><p>{a}</p></>))}
+    </section>
+
+    <section class="bloque" aria-labelledby="app">
+      <h2 id="app">La tarifa en tu teléfono</h2>
+      <p>YuuBus muestra la tarifa de cada ruta según la hora: después de las {NOCHE.desde} ya ves el precio nocturno, sin buscar el cartel.</p>
+      <a class="boton boton--primario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar YuuBus</a>
+    </section>
+
+    <p class="aviso">{TARIFAS_FUENTE} YuuBus es información comunitaria, no oficial: confirma en la unidad si tienes duda.</p>
+  </main>
+</Base>

@@ -9,6 +9,7 @@ export async function GET() {
   const entries = [
     { path: '/', lastmod: newest },
     { path: '/rutas/', lastmod: newest },
+    { path: '/planea/', lastmod: '2026-12-28' },
     { path: '/tarifas/', lastmod: '2026-12-28' },
     ...routes.map((r) => ({ path: `/rutas/${r.slug}/`, lastmod: r.updated ?? feed })),
     { path: '/paradas/', lastmod: newest },

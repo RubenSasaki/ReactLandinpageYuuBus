@@ -70,6 +70,7 @@ const structuredData = [
         <div><dt>Rutas cerca</dt><dd>{routes.length}</dd></div>
         <div><dt>Ubicación</dt><dd><a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">Ver en el mapa</a></dd></div>
       </dl>
+      <a class="boton boton--primario" href={`/planea/?a=lugar:${place.slug}`}>Planea cómo llegar desde donde estás</a>
     </header>
 
     <section class="bloque" aria-labelledby="paradas">

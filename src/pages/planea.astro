@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro'
+import { getSiteData } from '../lib/site-data.mjs'
+import { PLAY_URL, breadcrumbs } from '../lib/chrome.mjs'
+
+const { routes } = await getSiteData()
+const path = '/planea/'
+const structuredData = [
+  breadcrumbs([['Inicio', '/'], ['Planea tu viaje', path]]),
+  { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Planificador de viajes en camión de YuuBus', url: 'https://www.yuubus.com/planea/',
+    applicationCategory: 'TravelApplication', operatingSystem: 'Web', inLanguage: 'es-MX', isAccessibleForFree: true,
+    description: `Elige de dónde sales y a dónde vas en Oaxaca y YuuBus te dice qué camión tomar entre sus ${routes.length} rutas registradas.` },
+]
+---
+<Base title="¿Cómo llego en camión? Planea tu viaje en Oaxaca · YuuBus" description={`Escribe de dónde sales y a dónde vas en Oaxaca: YuuBus te dice qué camión tomar, dónde subir, dónde bajar, si hay que transbordar y cuánto cuesta. ${routes.length} rutas, sin descargar nada.`} path={path} section="planea" structuredData={structuredData}>
+  <main id="contenido" class="contenedor planea" data-planea>
+    <nav class="migas" aria-label="Ruta de navegación"><a href="/">Inicio</a><span>/</span><span aria-current="page">Planea tu viaje</span></nav>
+    <header class="detalle-cabeza">
+      <p class="etiqueta">Planea tu viaje</p>
+      <h1>¿Cómo llego en camión?</h1>
+      <p class="intro">Escribe de dónde sales y a dónde vas. Te decimos qué camión tomar, dónde subir y dónde bajar.</p>
+    </header>
+
+    <form class="planea-form" data-planea-form autocomplete="off">
+      <div class="planea-campo">
+        <label for="planea-de"><span class="punto punto--origen" aria-hidden="true"></span>¿De dónde sales?</label>
+        <div class="planea-entrada">
+          <input id="planea-de" name="de" type="search" placeholder="Colonia, parada o lugar" data-planea-input="de" aria-autocomplete="list" aria-controls="planea-de-lista" required />
+          <button type="button" class="planea-gps" data-planea-gps>Mi ubicación</button>
+        </div>
+        <ul class="planea-sugerencias" id="planea-de-lista" role="listbox" data-planea-lista="de" hidden></ul>
+      </div>
+      <button type="button" class="planea-cambiar" data-planea-cambiar aria-label="Intercambiar origen y destino">⇅</button>
+      <div class="planea-campo">
+        <label for="planea-a"><span class="punto punto--destino" aria-hidden="true"></span>¿A dónde vas?</label>
+        <div class="planea-entrada">
+          <input id="planea-a" name="a" type="search" placeholder="Ejemplo: Central de Abastos" data-planea-input="a" aria-autocomplete="list" aria-controls="planea-a-lista" required />
+        </div>
+        <ul class="planea-sugerencias" id="planea-a-lista" role="listbox" data-planea-lista="a" hidden></ul>
+      </div>
+      <button type="submit" class="boton boton--primario">Buscar camión</button>
+    </form>
+
+    <p class="planea-estado" data-planea-estado aria-live="polite"></p>
+    <ol class="planea-resultados" data-planea-resultados aria-label="Opciones de viaje"></ol>
+
+    <section class="bloque" aria-labelledby="como-funciona">
+      <h2 id="como-funciona">Cómo calculamos tu viaje</h2>
+      <p>Usamos las {routes.length} rutas y las paradas que registramos en campo. Buscamos camiones directos y, si no hay, con un transbordo de hasta 300 m a pie. Los tiempos son aproximados: no son horarios, y el tráfico cambia todo.</p>
+      <p>En la app ves además los camiones en tiempo real que comparte la gente a bordo y el tráfico de tu ruta.</p>
+      <a class="boton boton--secundario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Descargar YuuBus</a>
+    </section>
+    <p class="aviso">Información comunitaria, no oficial. Confirma en la unidad la ruta y el sentido antes de subir.</p>
+  </main>
+  <script is:inline type="module" src="/js/planea.js"></script>
+</Base>

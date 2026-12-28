@@ -320,3 +320,53 @@ p { margin: 0 0 1em; }
 .tarifas--rutas th { width: 100%; }
 .tarifas--rutas th .codigo { margin-right: 6px; text-decoration: none; }
 .tarifas td small { display: block; font-size: .78rem; font-weight: 700; color: var(--texto-2); }
+
+/* Planificador /planea/ (28 dic 2026) */
+.planea-form { display: grid; gap: 10px; background: var(--anil); color: #fff; padding: 20px; border-radius: var(--radio); margin: 18px 0 8px; box-shadow: var(--sombra); position: relative; }
+@media (prefers-color-scheme: dark) { .planea-form { background: #2D1B69; } }
+.planea-campo { position: relative; display: grid; gap: 6px; }
+.planea-campo label { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.punto { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2.5px solid #fff; }
+.punto--origen { background: var(--naranja); }
+.punto--destino { background: #fff; }
+.planea-entrada { display: flex; gap: 8px; }
+.planea-entrada input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 13px 16px; border-radius: 999px; border: 0; background: #fff; color: #111827; }
+.planea-entrada input:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+.planea-gps { font: inherit; font-weight: 700; font-size: .9rem; border: 1.5px solid #fff; background: transparent; color: #fff; border-radius: 999px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+.planea-gps:hover { background: rgb(255 255 255 / 12%); }
+.planea-cambiar { justify-self: end; margin: -6px 4px -6px 0; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 60%); background: transparent; color: #fff; font-size: 1.2rem; cursor: pointer; }
+.planea-form .boton { justify-self: stretch; margin-top: 6px; }
+.planea-sugerencias { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; list-style: none; margin: 4px 0 0; padding: 6px; background: var(--superficie); color: var(--texto); border-radius: var(--radio-s); box-shadow: 0 12px 30px rgb(0 0 0 / 22%); max-height: 320px; overflow: auto; }
+.planea-sugerencias li { padding: 10px 12px; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.planea-sugerencias li small { color: var(--texto-2); font-size: .8rem; }
+.planea-sugerencias li[aria-selected="true"], .planea-sugerencias li:hover { background: var(--anil-suave); }
+.planea-estado { color: var(--texto-2); margin: 12px 0; min-height: 1.4em; }
+.planea-resultados { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.planea-viaje { gap: 12px; }
+.planea-viaje--mejor { border: 2px solid var(--anil); }
+.planea-viaje h2 { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 1.15rem; margin: 0; outline: none; }
+.planea-cifras { font-weight: 800; color: var(--anil); font-size: 1.15rem; }
+.planea-cifras span { font-weight: 700; color: var(--texto-2); font-size: .95rem; }
+.planea-esquema { width: 100%; height: auto; max-height: 170px; background: var(--cantera); border-radius: var(--radio-s); color: var(--texto-2); }
+.planea-origen { fill: var(--naranja); stroke: #fff; stroke-width: 3; }
+.planea-destino { fill: var(--anil); stroke: #fff; stroke-width: 3; }
+.planea-transbordo { fill: #fff; stroke: var(--texto); stroke-width: 2.5; }
+.planea-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.planea-paso { position: relative; padding: 8px 0 12px 34px; border-left: 3px dotted var(--borde); margin-left: 11px; }
+.planea-paso::before { content: ''; position: absolute; left: -13px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--superficie); border: 2.5px solid var(--texto-2); }
+.planea-paso--camion { border-left: 4px solid var(--ruta); }
+.planea-paso--camion::before { border-color: var(--ruta); background: var(--ruta); }
+.planea-paso--transbordo::before { border-color: var(--texto); }
+.planea-paso:last-child { padding-bottom: 2px; }
+.planea-paso small { display: block; color: var(--texto-2); margin-top: 4px; font-size: .9rem; }
+.planea-paso .chip-ruta { padding: 2px 9px; font-size: .85rem; margin: 0 2px; vertical-align: 1px; }
+.planea-alt { display: inline; }
+.boton--planea { display: inline-flex; margin-top: 14px; background: #fff; color: var(--anil); }
+.planea-form { grid-template-columns: minmax(0, 1fr); }
+.planea-campo, .planea-entrada { min-width: 0; }
+.planea-entrada input { width: 100%; }
+.planea-alts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.planea-alts li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.planea-alts .chip-ruta { margin: 0; }
+.planea-alts li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.planea-alts li .chip-ruta { margin-top: -1px; }

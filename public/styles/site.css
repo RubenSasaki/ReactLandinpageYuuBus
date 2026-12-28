@@ -437,3 +437,52 @@ p { margin: 0 0 1em; }
   .red-ref text { font-size: 20px; stroke-width: 6px; }
   .red-linea { stroke-width: 5; }
 }
+
+/* Esquema de ruta con el estilo de la red viva (28 dic 2026) */
+.ruta-esquema { position: relative; }
+.ruta-esquema .route-map-svg { border-radius: 24px; }
+.mapa-escena:has(.ruta-esquema) { background: #150E33; border-radius: 26px; padding: 0; }
+.re-contexto polyline { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .2; }
+.re-brillo polyline { fill: none; stroke: var(--ruta); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; opacity: .4; }
+.re-brillo .re-regreso { opacity: .22; }
+.ruta-esquema .route-map-line { stroke: var(--ruta); stroke-width: 6; }
+.ruta-esquema .route-map-line.re-regreso { stroke-dasharray: none; stroke-width: 4; opacity: .9; }
+.re-paradas .re-parada { fill: #fff; stroke: var(--ruta); stroke-width: 3; }
+.re-parada.re-regreso { fill: #1E1547; }
+.re-parada.re-hub { stroke-width: 3.5; }
+.ruta-esquema--viva .re-parada { cursor: pointer; transition: r .15s; }
+.ruta-esquema--viva .re-parada:hover { r: 9; }
+.re-marca { fill: none; stroke: #fff; stroke-width: 3; pointer-events: none; }
+.ruta-esquema .route-map-node { stroke: #fff; stroke-width: 4; }
+.ruta-esquema .route-map-node--start { fill: var(--naranja); }
+.ruta-esquema .route-map-node--end { fill: var(--ruta); }
+.re-extremo { font: 800 20px/1 Inter, system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: #150E33; stroke-width: 6px; stroke-linejoin: round; }
+.re-ref circle { fill: #FFB070; stroke: #150E33; stroke-width: 2.5; }
+.re-ref text { font: 700 17px/1 Inter, system-ui, sans-serif; fill: #E4DEFA; paint-order: stroke; stroke: #150E33; stroke-width: 5px; stroke-linejoin: round; }
+/* Sólo ida o sólo regreso */
+.ruta-esquema[data-sentido="ida"] .re-regreso,
+.ruta-esquema[data-sentido="regreso"] .re-ida { opacity: .08; pointer-events: none; }
+.re-linea, .re-parada { transition: opacity .3s; }
+@media (prefers-reduced-motion: no-preference) {
+  .re-linea.re-ida { animation: red-dibujo 1.8s cubic-bezier(.4, 0, .2, 1) both; }
+  .re-linea.re-regreso { animation: red-dibujo 1.8s cubic-bezier(.4, 0, .2, 1) 1s both; }
+  .re-brillo polyline { animation: red-aparece 1s ease-out 1.6s both; }
+  .re-paradas { animation: re-aparece .6s ease-out 1.2s both; }
+}
+@keyframes re-aparece { from { opacity: 0; } to { opacity: 1; } }
+.re-panel { display: grid; gap: 8px; padding: 10px 12px 12px; color: #E4DEFA; }
+.re-sentidos { display: flex; gap: 6px; flex-wrap: wrap; }
+.re-sentidos button { font: 700 .82rem/1 Inter, system-ui, sans-serif; color: #CFC6F2; background: transparent; border: 1px solid #3B2C80; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.re-sentidos button small { opacity: .7; margin-left: 2px; }
+.re-sentidos button[aria-pressed="true"] { background: #fff; color: #2D1B69; border-color: #fff; }
+.re-info { margin: 0; font-size: .92rem; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; min-height: 1.5em; }
+.re-info strong { color: #fff; }
+.re-info a { color: #FFB070; font-weight: 700; }
+.re-leyenda { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.re-leyenda i { display: inline-block; width: 22px; height: 0; border-top: 5px solid var(--ruta); border-radius: 3px; }
+.re-leyenda .re-l-regreso { border-top-width: 3px; opacity: .9; }
+.re-guia { color: #A99FD6; }
+.re-paradas .re-parada { stroke-width: 2.5; }
+.re-parada.re-regreso { stroke-width: 2; }
+.ruta-esquema .route-map-svg { max-height: 78vh; width: auto; max-width: 100%; margin: 0 auto; }
+.re-info .re-nombre { flex-basis: 100%; font-size: 1rem; }

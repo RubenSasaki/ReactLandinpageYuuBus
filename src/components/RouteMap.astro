@@ -3,23 +3,27 @@
 import RouteDiagram from './RouteDiagram.astro'
 import { jsonLd, PLAY_URL } from '../lib/chrome.mjs'
 
-interface Props { route: any }
-const { route } = Astro.props
-const mapData = { code: route.code, color: route.color, path: route.path, stops: route.stops }
+interface Props { route: any; routes?: any[]; places?: any[]; hubByStop?: Map<string, any> }
+const { route, routes, places, hubByStop } = Astro.props
+// 5 decimales (~1 m) bastan para el mapa y reducen el peso de la página.
+const r5 = (n: number) => Math.round(n * 1e5) / 1e5
+const mapData = { code: route.code, color: route.color, path: route.path.map(([lat, lng]: number[]) => [r5(lat), r5(lng)]),
+  stops: route.stops.map((st: any) => ({ ...st, lat: r5(st.lat), lng: r5(st.lng) })) }
 ---
 <div class="route-map-block" data-route-map>
   <div class="mapa-escena route-map-stage" data-route-map-stage>
-    <div class="route-map-fallback"><RouteDiagram route={route} /></div>
+    <div class="route-map-fallback"><RouteDiagram route={route} routes={routes} places={places} hubByStop={hubByStop} /></div>
     <div class="route-map-interactive" data-route-map-canvas></div>
   </div>
   <div class="route-map-actions">
     <button type="button" class="boton boton--primario" data-route-map-open>Ver en mapa interactivo</button>
     <a class="boton boton--secundario" href={PLAY_URL} target="_blank" rel="noopener noreferrer">Abrir en la app</a>
   </div>
-  <p class="route-map-status" data-route-map-status aria-live="polite">Vista esquemática: la línea continua es la ida y la punteada, el regreso.</p>
+  <p class="route-map-status" data-route-map-status aria-live="polite">Vista esquemática del recorrido. El mapa interactivo muestra las calles.</p>
 </div>
 <script type="application/json" data-route-map-data set:html={jsonLd(mapData)} />
 
+<script is:inline type="module" src="/js/ruta-esquema.js"></script>
 <script>
   import { mountRouteMap } from '../scripts/route-map.ts'
   mountRouteMap()

@@ -48,7 +48,7 @@ const structuredData = [
     ...(route.updated ? { dateModified: route.updated } : {}),
     about: { '@type': 'ItemList', name: `Paradas registradas de la ruta ${route.code}`, numberOfItems: route.stopCount,
       itemListElement: route.stops.map((stop, i) => ({ '@type': 'ListItem', position: i + 1,
-        item: { '@type': 'BusStop', name: titleCase(stop.name), geo: { '@type': 'GeoCoordinates', latitude: stop.lat, longitude: stop.lng } } })) } },
+        item: { '@type': 'BusStop', name: titleCase(stop.name), geo: { '@type': 'GeoCoordinates', latitude: Math.round(stop.lat * 1e5) / 1e5, longitude: Math.round(stop.lng * 1e5) / 1e5 } } })) } },
 ]
 ---
 <Base title={routeTitle(route)} description={routeDescription(route)} path={path} section="rutas" structuredData={structuredData} og={{ url: `${SITE_ORIGIN}/og/rutas/${route.slug}.png`, width: 1200, height: 630, alt: `Recorrido de la ruta ${route.code} en Oaxaca, de ${titleCase(route.origin)} a ${titleCase(route.destination)}` }}>
@@ -73,7 +73,7 @@ const structuredData = [
 
     <section class="bloque" aria-labelledby="mapa">
       <h2 id="mapa">Recorrido de la ruta {route.code}</h2>
-      <RouteMap route={route} />
+      <RouteMap route={route} routes={site.routes} places={site.places} hubByStop={site.hubByStop} />
     </section>
 
     <section class="bloque" aria-labelledby="tarifa">

@@ -370,3 +370,70 @@ p { margin: 0 0 1em; }
 .planea-alts .chip-ruta { margin: 0; }
 .planea-alts li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
 .planea-alts li .chip-ruta { margin-top: -1px; }
+
+/* Red viva de la portada (28 dic 2026) */
+.hero-red { background: #150E33; border-color: #2D1B69; padding: 10px; }
+.hero-red figcaption { color: #CFC6F2; }
+@media (prefers-color-scheme: light) { .hero-red { box-shadow: 0 2px 4px rgb(45 27 105 / 12%), 0 24px 48px rgb(45 27 105 / 22%); } }
+.red-lienzo { position: relative; }
+.red svg { display: block; width: 100%; height: auto; border-radius: 22px; touch-action: manipulation; }
+.red-brillo { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: .32; transition: opacity .3s; }
+.red-linea { fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; transition: opacity .3s, stroke-width .3s; }
+.red-toque { fill: none; stroke: transparent; stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; }
+.red-ruta { transition: opacity .3s; }
+.red--viva .red-ruta { cursor: pointer; }
+.red-nodo circle { fill: #fff; stroke: #22174F; stroke-width: 1.5; }
+.red-nodo .red-pulso { fill: none; stroke: #fff; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: red-pulso 2.6s ease-out infinite; }
+.red-nodo:nth-of-type(2) .red-pulso { animation-delay: .8s; }
+.red-ref circle { fill: #FFB070; stroke: #150E33; stroke-width: 2; }
+.red-ref text { font: 700 13px/1 Inter, system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: #150E33; stroke-width: 4px; stroke-linejoin: round; letter-spacing: .01em; }
+.red-ref:hover text, .red-ref:focus-visible text { fill: #FFB070; }
+.red-nodo, .red-ref { transition: opacity .3s; }
+/* Ruta elegida o en vista previa: las demás se apagan. */
+.red--activa .red-ruta:not(.activa), .red--vista .red-ruta:not(.vista) { opacity: .12; }
+.red--activa .red-brillo:not(.activa) { opacity: 0; }
+.red--activa .red-brillo.activa { opacity: .6; }
+.red--activa .red-ruta.activa .red-linea, .red--vista .red-ruta.vista .red-linea { stroke-width: 5.5; }
+.red--activa .red-nodo { opacity: .35; }
+.red-ruta.oculta, .red-brillo.oculta { display: none; }
+@keyframes red-dibujo { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes red-aparece { from { opacity: 0; } to { opacity: .32; } }
+@keyframes red-pulso { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.2); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .red-linea { animation: red-dibujo 1.6s cubic-bezier(.4, 0, .2, 1) both; animation-delay: calc(var(--i) * 45ms); }
+  .red-brillos .red-brillo { animation: red-aparece 1.2s ease-out 1.2s both; }
+}
+@media (prefers-reduced-motion: reduce) { .red-nodo .red-pulso { animation: none; opacity: 0; } }
+.red-tarjeta { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgb(21 14 51 / 84%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; border: 1px solid rgb(255 255 255 / 14%); border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; max-width: 360px; }
+.red-tarjeta p { margin: 0; color: #E4DEFA; font-size: .92rem; }
+.red-tarjeta-guia strong { color: #fff; }
+.red-tarjeta-cabeza { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.red-tarjeta-cabeza strong { font-size: 1.05rem; }
+.red-tarjeta .codigo { background: color-mix(in srgb, var(--ruta) 30%, #150E33); color: #fff; }
+.red-tarjeta-datos { font-weight: 700; color: #fff !important; }
+.red-tarjeta-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.red-tarjeta-acciones .boton { padding: 8px 14px; font-size: .88rem; min-height: 0; }
+.red-tarjeta-acciones .boton--secundario { color: #fff; border-color: rgb(255 255 255 / 60%); background: transparent; }
+.red-reset { position: absolute; top: 10px; right: 10px; font: 700 .85rem/1 Inter, system-ui, sans-serif; color: #fff; background: rgb(21 14 51 / 80%); border: 1px solid rgb(255 255 255 / 30%); border-radius: 999px; padding: 9px 14px; cursor: pointer; backdrop-filter: blur(6px); }
+.red-controles { display: grid; gap: 8px; padding: 10px 2px 2px; }
+.red-filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.red-filtros button { font: 700 .82rem/1 Inter, system-ui, sans-serif; color: #CFC6F2; background: transparent; border: 1px solid #3B2C80; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.red-filtros button small { opacity: .7; font-weight: 600; margin-left: 2px; }
+.red-filtros button[aria-pressed="true"] { background: #fff; color: #2D1B69; border-color: #fff; }
+.red-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.red-chips .chip-ruta { flex: 0 0 auto; cursor: pointer; font: inherit; font-weight: 700; font-size: .82rem; padding: 5px 10px; background: #1E1547; color: #fff; scroll-snap-align: center; }
+.red-chips .chip-ruta[aria-pressed="true"] { background: var(--ruta); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+.red-chips .chip-ruta[aria-pressed="true"]::before { background: #fff; }
+.red-chips .chip-ruta[hidden] { display: none; }
+/* Ajustes de la red viva */
+.red-linea { stroke-width: 4.2; }
+.red-brillo { stroke-width: 12; }
+.red--activa .red-ruta.activa .red-linea, .red--vista .red-ruta.vista .red-linea { stroke-width: 6.5; }
+.red-ref circle { r: 5.5; }
+.red-ref text { font-size: 16px; stroke-width: 5px; }
+.red-tarjeta { top: 12px; bottom: auto; left: 12px; right: auto; max-width: min(340px, calc(100% - 24px)); }
+@media (max-width: 640px) {
+  .red-tarjeta { position: static; max-width: none; margin-top: 8px; background: #1E1547; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .red-ref text { font-size: 20px; stroke-width: 6px; }
+  .red-linea { stroke-width: 5; }
+}

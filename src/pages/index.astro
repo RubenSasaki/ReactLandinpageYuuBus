@@ -46,7 +46,7 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
           <div class="qr" style="margin-top:20px"><img src="/qr-code.png" alt="Código QR para descargar YuuBus en Google Play" width="84" height="84" loading="lazy" /><span>Escanea para descargar<br />YuuBus para Android</span></div>
         </div>
         <figure class="hero-red">
-          <RouteNetwork routes={routes} label={`Recorridos de las ${routes.length} rutas registradas en YuuBus`} />
+          <RouteNetwork routes={routes} hubs={hubs} places={places} label={`Recorridos de las ${routes.length} rutas registradas en YuuBus`} />
           <figcaption>Las {routes.length} rutas de YuuBus con sus recorridos reales, en la zona metropolitana de Oaxaca.</figcaption>
         </figure>
       </div>
@@ -177,5 +177,6 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [
     </section>
   </main>
   <script is:inline type="module" src="/js/buscador.js"></script>
+  <script is:inline type="module" src="/js/red.js"></script>
   <script is:inline type="module" src="/js/agenda.js"></script>
 </Base>
